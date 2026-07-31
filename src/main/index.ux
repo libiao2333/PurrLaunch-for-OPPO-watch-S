@@ -1,52 +1,99 @@
 <template>
-  <scroll class="page-root">
-    <div class="item" for="app in apps" on:click="launchApp(app.id)">
-      <image class="icon" src="{{app.icon}}" if="app.icon" />
-      <div class="icon-placeholder" else></div>
-      <p class="name">{{app.name}}</p>
+  <div class="app-window">
+    
+    <div class="confirm-screen" if="showConfirm">
+      <div class="icon-placeholder system-icon warning-icon"></div>
+      <p class="confirm-title">Удалить приложение?</p>
+      <p class="confirm-name">{{targetApp ? targetApp.name : ''}}</p>
+      
+      <div class="confirm-buttons">
+        <div class="btn btn-cancel" on:click="cancelUninstall">
+          <p class="btn-text">Отмена</p>
+        </div>
+        <div class="btn btn-danger" on:click="executeUninstall">
+          <p class="btn-text">Удалить</p>
+        </div>
+      </div>
     </div>
-  </scroll>
+
+    <scroll class="page-root" else>
+      
+      <div class="mode-wrapper" if="isInstallMode">
+        <div class="system-item" on:click="exitInstallMode">
+          <p class="name">&lt; Назад к меню</p>
+        </div>
+        
+        <div class="empty-hint" if="installCandidates.length === 0">
+          <p class="hint-text">.pkg файлы не найдены</p>
+        </div>
+
+        <div class="item" for="file in installCandidates">
+          <div class="launch-zone">
+            <div class="icon-placeholder system-icon"></div>
+            <p class="name">{{file.name}}</p>
+          </div>
+          <div class="action-zone install-btn" on:click="installPkg(file.uri)">
+            <p class="action-text">ADD</p>
+          </div>
+        </div>
+      </div>
+
+      <div class="mode-wrapper" else>
+        <div class="system-item" on:click="scanMassStorage">
+          <div class="icon-placeholder system-icon"></div>
+          <p class="name">Установить с USB</p>
+        </div>
+        
+        <div class="item" for="app in apps">
+          <div class="launch-zone" on:click="launchApp(app.id)">
+            <image class="icon" src="{{app.icon}}" if="app.icon" />
+            <div class="icon-placeholder" else></div>
+            <p class="name">{{app.name}}</p>
+          </div>
+          <div class="action-zone delete-btn" on:click="uninstallApp(app)">
+            <p class="action-text delete-text">DEL</p>
+          </div>
+        </div>
+      </div>
+      
+    </scroll>
+  </div>
 </template>
 
 <script>
   import pkg from "@system.package"
   import launch from "@system.launch"
-
+  import file from "@system.file"
+  
   export default {
     data: {
-      apps: []
+      apps: [],
+      installCandidates: [],
+      isInstallMode: false,
+      showConfirm: false,
+      targetApp: null
     },
 
-    /**
-     * onInit()
-     * Коллбек жизненного цикла страницы. Вызывается до начала рендеринга шаблона.
-     * Оптимальное место для синхронной подготовки данных, чтобы избежать перерисовок.
-     */
     onInit() {
       this.loadApps();
     },
 
     /**
-     * Формирует список доступных приложений через системный API
+     * Загрузка списка приложений из системной базы данных (ADBT_Applet)
      */
     loadApps() {
-      // pkg.list("app") возвращает массив идентификаторов установленных пакетов
       const appIds = pkg.list("app");
       let result = [];
       
       for (let id of appIds) {
-        // Пропускаем пакет лаунчера во избежание рекурсии
-        if (id === "com.xfaith.woodenfish") {
-          continue;
-        }
+        // Защита от рекурсивного отображения/удаления самого лаунчера
+        if (id === "com.xfaith.woodenfish") continue;
         
-        // Получаем манифест пакета (getInfo парсит manifest.json целевого pkg)
         const manifest = pkg.getInfo(id);
         if (manifest) {
           result.push({
             id: id,
             name: manifest.name || "Unknown",
-            // Иконка загружается напрямую из .pkg архива без распаковки
             icon: manifest.icon ? "pkg://" + id + manifest.icon : null
           });
         }
@@ -55,55 +102,285 @@
     },
 
     /**
-     * Обработчик нажатия на элемент списка.
-     * @param {string} id - идентификатор пакета (package name)
+     * Поиск .pkg файлов в публичной зоне (USB Mass Storage)
+     */
+    async scanMassStorage() {
+      this.isInstallMode = true;
+      this.installCandidates = [];
+      
+      try {
+        const files = await file.list({ uri: "internal://mass/" });
+        let foundPkgs = [];
+        
+        // Обработка различий в имплементации file.list на прошивках
+        if (Array.isArray(files)) {
+          foundPkgs = files.filter(f => typeof f === 'string' && f.endsWith('.pkg'));
+        } else if (files && Array.isArray(files.fileList)) {
+          foundPkgs = files.fileList.filter(f => typeof f === 'string' && f.endsWith('.pkg'));
+        }
+
+        this.installCandidates = foundPkgs.map(name => ({
+          name: name,
+          uri: "internal://mass/" + name
+        }));
+      } catch (error) {
+        console.error("VFS Scan Error: " + error);
+      }
+    },
+
+    exitInstallMode() {
+      this.isInstallMode = false;
+      this.loadApps();
+    },
+
+    /**
+     * Финальный алгоритм установки (Staging Cache + OEM Key + I/O Barrier)
+     */
+    async installPkg(vfsUri) {
+      const filename = vfsUri.split('/').pop();
+      const targetUri = "internal://files/" + filename; 
+      
+      this.isInstallMode = false;
+      console.log(`[PurrLaunch] Начинаем установку: ${filename}`);
+
+      try {
+        // 1. Копируем файл из публичной памяти в доверенную песочницу приложения
+        await file.copy({ srcUri: vfsUri, dstUri: targetUri });
+        
+        // 2. I/O Барьер: даем контроллеру флеш-памяти 800мс на сброс буферов (flush)
+        await new Promise(r => setTimeout(r, 800));
+
+        // 3. Вызов нативного установщика с OEM-ключом "src" (найденным реверс-инжинирингом)
+        const config = {
+          src: targetUri,
+          force: true,   // Игнорировать конфликты версий
+          verify: false  // Отключить строгую проверку подписей (NormalVerify)
+        };
+        
+        await pkg.install(config);
+        console.log(`[PurrLaunch] Пакет ${filename} успешно установлен.`);
+
+        // 4. Очистка песочницы
+        setTimeout(() => {
+          try { file.delete({ uri: targetUri }); } catch(e){}
+          this.loadApps();
+        }, 1000);
+
+      } catch (err) {
+        console.error(`[PurrLaunch] Ошибка установки: ${err.message || JSON.stringify(err)}`);
+        this.loadApps(); // Возвращаем UI в рабочее состояние
+      }
+    },
+
+    /**
+     * Запуск выбранного пакета
      */
     launchApp(id) {
-      console.log("Requesting launch for: " + id);
-      // Передает управление системному менеджеру AppletKit для запуска указанного пакета
+      console.log(`[PurrLaunch] Запуск приложения: ${id}`);
       launch.launch(id);
+    },
+
+    // --- Блок деинсталляции ---
+    uninstallApp(app) {
+      this.targetApp = app;
+      this.showConfirm = true;
+    },
+
+    cancelUninstall() {
+      this.showConfirm = false;
+      this.targetApp = null;
+    },
+
+    /**
+     * Стабильное удаление (с использованием объекта параметров)
+     */
+    async executeUninstall() {
+      if (!this.targetApp) return;
+      
+      const id = this.targetApp.id;
+      this.showConfirm = false;
+      this.targetApp = null;
+      
+      console.log(`[PurrLaunch] Запрос на удаление: ${id}`);
+      try {
+        // Передача мульти-ключевого объекта страхует от изменений прошивки
+        await pkg.remove({
+          package: id,
+          id: id,
+          app: id,
+          pkg: id
+        });
+        console.log(`[PurrLaunch] Пакет удален.`);
+      } catch (err) {
+        console.error(`[PurrLaunch] Ошибка удаления: ${err.message || JSON.stringify(err)}`);
+      }
+
+      // Таймаут для завершения фоновых процессов ОС (удаление файлов) перед перерисовкой
+      setTimeout(() => {
+        this.loadApps();
+      }, 1000);
     }
   }
 </script>
 
 <style>
-  /* * Стилизация адаптирована под аппаратный рендеринг смарт-часов.
-   * Используется Flexbox-модель. DOM API недоступен.
-   */
+  .app-window {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    background-color: #000000;
+  }
+
   .page-root {
     display: flex;
     flex-direction: column;
     align-items: center;
-    background-color: #000000;
+    width: 100%;
+    flex: 1;
   }
   
-  .item {
+  .mode-wrapper {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+  
+  /* --- Стили модального окна --- */
+  .confirm-screen {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    flex: 1;
+    background-color: #111111;
+    padding: 20px;
+  }
+
+  .warning-icon {
+    background-color: #aa0000;
+    margin-bottom: 20px;
+    margin-right: 0;
+  }
+
+  .confirm-title {
+    color: #ffffff;
+    font-size: 28px;
+    font-weight: bold;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+
+  .confirm-name {
+    color: #ffaa00;
+    font-size: 24px;
+    margin-bottom: 40px;
+    text-align: center;
+    text-overflow: ellipsis;
+  }
+
+  .confirm-buttons {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    width: 100%;
+    padding: 0 10px;
+  }
+
+  .btn {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 60px;
+    flex: 1;
+    border-radius: 30px;
+    margin: 0 10px;
+  }
+
+  .btn-cancel { background-color: #444444; }
+  .btn-danger { background-color: #cc0000; }
+
+  .btn-text {
+    color: #ffffff;
+    font-size: 22px;
+    font-weight: bold;
+  }
+  
+  /* --- Стили списков --- */
+  .item, .system-item {
     display: flex;
     flex-direction: row;
     align-items: center;
+    justify-content: space-between;
     width: 100%;
     height: 80px;
     padding: 10px 20px;
     border-bottom: 1px solid #222222;
   }
+
+  .system-item {
+    background-color: #1a1a2e;
+    justify-content: flex-start;
+  }
   
-  .icon {
+  .launch-zone {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex: 1; 
+  }
+  
+  .action-zone {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 70px;
+    height: 50px;
+    border-radius: 8px;
+  }
+
+  .delete-btn { background-color: #4a0000; }
+  .install-btn { background-color: #004a11; }
+  
+  .action-text {
+    font-size: 18px;
+    font-weight: bold;
+    color: #ffffff;
+  }
+
+  .delete-text { color: #ff4444; }
+  
+  .icon, .icon-placeholder {
     width: 50px;
     height: 50px;
-    object-fit: contain;
     margin-right: 20px;
   }
   
+  .icon { object-fit: contain; }
   .icon-placeholder {
-    width: 50px;
-    height: 50px;
     background-color: #333333;
     border-radius: 12px;
-    margin-right: 20px;
   }
+
+  .system-icon { background-color: #0f3460; }
   
   .name {
     color: #FFFFFF;
     font-size: 24px;
+    text-overflow: ellipsis;
+  }
+
+  .empty-hint {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 100px;
+    width: 100%;
+  }
+
+  .hint-text {
+    color: #888888;
+    font-size: 20px;
   }
 </style>
