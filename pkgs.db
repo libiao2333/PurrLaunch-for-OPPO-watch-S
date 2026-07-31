@@ -1,0 +1,14 @@
+{
+  "apps": {
+    "com.purrrock.purrgolight": {
+      "uri": "pkg://com.purrrock.purrgolight"
+    },
+    "com.xfaith.woodenfish": {
+      "uri": "pkg://com.xfaith.woodenfish"
+    },
+    "emulator.launcher": {
+      "uri": "pkg://emulator.launcher"
+    }
+  },
+  "dials": {}
+}

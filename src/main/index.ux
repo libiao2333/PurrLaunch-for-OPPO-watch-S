@@ -1,0 +1,109 @@
+<template>
+  <scroll class="page-root">
+    <div class="item" for="app in apps" on:click="launchApp(app.id)">
+      <image class="icon" src="{{app.icon}}" if="app.icon" />
+      <div class="icon-placeholder" else></div>
+      <p class="name">{{app.name}}</p>
+    </div>
+  </scroll>
+</template>
+
+<script>
+  import pkg from "@system.package"
+  import launch from "@system.launch"
+
+  export default {
+    data: {
+      apps: []
+    },
+
+    /**
+     * onInit()
+     * Коллбек жизненного цикла страницы. Вызывается до начала рендеринга шаблона.
+     * Оптимальное место для синхронной подготовки данных, чтобы избежать перерисовок.
+     */
+    onInit() {
+      this.loadApps();
+    },
+
+    /**
+     * Формирует список доступных приложений через системный API
+     */
+    loadApps() {
+      // pkg.list("app") возвращает массив идентификаторов установленных пакетов
+      const appIds = pkg.list("app");
+      let result = [];
+      
+      for (let id of appIds) {
+        // Пропускаем пакет лаунчера во избежание рекурсии
+        if (id === "com.xfaith.woodenfish") {
+          continue;
+        }
+        
+        // Получаем манифест пакета (getInfo парсит manifest.json целевого pkg)
+        const manifest = pkg.getInfo(id);
+        if (manifest) {
+          result.push({
+            id: id,
+            name: manifest.name || "Unknown",
+            // Иконка загружается напрямую из .pkg архива без распаковки
+            icon: manifest.icon ? "pkg://" + id + manifest.icon : null
+          });
+        }
+      }
+      this.apps = result;
+    },
+
+    /**
+     * Обработчик нажатия на элемент списка.
+     * @param {string} id - идентификатор пакета (package name)
+     */
+    launchApp(id) {
+      console.log("Requesting launch for: " + id);
+      // Передает управление системному менеджеру AppletKit для запуска указанного пакета
+      launch.launch(id);
+    }
+  }
+</script>
+
+<style>
+  /* * Стилизация адаптирована под аппаратный рендеринг смарт-часов.
+   * Используется Flexbox-модель. DOM API недоступен.
+   */
+  .page-root {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background-color: #000000;
+  }
+  
+  .item {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    height: 80px;
+    padding: 10px 20px;
+    border-bottom: 1px solid #222222;
+  }
+  
+  .icon {
+    width: 50px;
+    height: 50px;
+    object-fit: contain;
+    margin-right: 20px;
+  }
+  
+  .icon-placeholder {
+    width: 50px;
+    height: 50px;
+    background-color: #333333;
+    border-radius: 12px;
+    margin-right: 20px;
+  }
+  
+  .name {
+    color: #FFFFFF;
+    font-size: 24px;
+  }
+</style>
