@@ -1,0 +1,32 @@
+com.dtno1.aidials.pkg              | AI Dials                | Набор номера голосом  
+com.dtno1.app-store.pkg            | App Store               | Магазин приложений
+com.dtno1.audio-book.pkg           | Audio Book              | Аудиокниги
+com.dtno1.english.pkg              | English                 | Изучение английского языка
+com.dtno1.history.pkg              | History                 | Аудиоблоги
+com.dtno1.movie.pkg                | Movie                   | Информация о фильмах
+com.dtno1.pilgrimage.pkg           | Pilgrimage              | Молитвы (ислам)
+com.dtno1.podcast.pkg              | Podcast                 | Подкасты
+com.dtno1.stock.pkg                | Stock                   | Котировки акций
+com.dtno1.trip.pkg                 | Trip                    | Планирование путешествий
+com.dtno1.wxReply.pkg              | WeChat Reply            | Ответы на сообщения WeChat(фоновый демон)
+com.github.whatsappreply.pkg       | WhatsApp Reply          | Ответы на сообщения WhatsApp                                                   
+com.github.wxreply.pkg             | WeChat Reply            | Ответы на сообщения WeChat
+com.purrrock.purrgolight.pkg       | PurrGo Ligth            | Мой навигатор (в разработке)
+com.purrrock.purrtrack.pkg         | PurrTrack               | Запись треков путешествий (в разработке)
+com.xfaith.al-notes.pkg            | AI Notes / Notes        | Заметки голосовые
+com.xfaith.bbc-news.pkg            | BBC News                | Новости BBC
+com.xfaith.buddhabeads.pkg         | Buddha Beads            | Буддийские чётки (счётчик мантр)
+com.xfaith.calendar.pkg            | Calendar                | Календарь
+com.xfaith.chatgpt.pkg             | ChatGPT                 | Клиент ChatGPT          
+com.xfaith.deepseek.pkg            | DeepSeek                | Клиент DeepSeek A                 
+com.xfaith.ifeng-finance-news.pkg  | Ifeng Finance           | Финансовые новости Phoenix
+com.xfaith.map.pkg                 | Map                     | Google Карты
+com.xfaith.netease-cloud-music.pkg | NetEase Cloud Music     | Музыка NetEase Cloud
+com.xfaith.sina-news.pkg           | Sina News               | Новости Sina
+com.xfaith.translate.pkg           | Translate               | Онлайн-переводчик                                                              
+com.xfaith.travel.pkg              | Travel                  | Туристическое приложение
+com.xfaith.weather.pkg             | Weather                 | Погода        
+com.xfaith.weibo-hot-search.pkg    | Weibo Hot Search        | Популярные темы Weibo                   
+com.xfaith.wenxinyiyan.pkg         | ERNIE Bot			     | Клиент китайского ИИ
+com.xfaith.woodenfish.pkg          | Wooden Fish             | Деревянная рыба (это имя пакета я "угнал" для лаунчера
+com.xfaith.ximalaya.pkg            | Ximalaya                | Клиент Ximalaya (аудиокниги, подкасты, радио)
