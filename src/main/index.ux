@@ -3,7 +3,6 @@
 
 <template>
   <div class="app-window">
-    
     <div class="confirm-screen" if="currentView === 'confirm'">
       <div class="icon-placeholder system-icon warning-icon"></div>
       <p class="confirm-title">Uninstall App?</p>
@@ -25,7 +24,6 @@
     </div>
 
     <scroll class="page-root" else>
-      
       <div class="mode-wrapper" if="currentView === 'main'">
         <div class="system-item menu-btn-item" on:click="openMenu">
           <div class="icon-placeholder system-icon"></div>
@@ -62,7 +60,7 @@
         </div>
       </div>
 
-      <sys-info if="currentView === 'sysinfo'" app-count="{{apps.length}}" on:back="openMenu"></sys-info>
+      <sys-info if="currentView === 'sysinfo'" count="{{apps.length}}" on:back="openMenu"></sys-info>
       <file-manager if="currentView === 'file_manager'" on:back="openMenu"></file-manager>
 
       <div class="mode-wrapper" if="currentView === 'install'">
@@ -101,7 +99,6 @@
           </div>
         </div>
       </div>
-
     </scroll>
   </div>
 </template>
@@ -110,6 +107,7 @@
   import pkg from "@system.package"
   import launch from "@system.launch"
   import file from "@system.file"
+  import { log, err } from "../utils.js"
   
   export default {
     data: {
@@ -121,6 +119,7 @@
     },
 
     onInit() {
+      log("MAIN", "Root Initialized");
       this.loadApps();
     },
 
@@ -129,9 +128,7 @@
       let result = [];
       
       for (let id of appIds) {
-        if (id === "com.xfaith.woodenfish" || id === "emulator.launcher" || id.startsWith("emulator.")) {
-          continue;
-        }
+        if (id === "com.xfaith.woodenfish" || id === "emulator.launcher" || id.startsWith("emulator.")) continue;
         const manifest = pkg.getInfo(id);
         if (manifest) {
           result.push({
@@ -142,25 +139,17 @@
         }
       }
 
-      result.sort((a, b) => {
-        const nameA = a.name.toUpperCase();
-        const nameB = b.name.toUpperCase();
-        if (nameA < nameB) return -1;
-        if (nameA > nameB) return 1;
-        return 0;
-      });
-
+      result.sort((a, b) => a.name.toUpperCase().localeCompare(b.name.toUpperCase()));
       this.apps = result;
+      log("MAIN", `Loaded ${this.apps.length} 3rd-party apps`);
     },
 
-    // --- Навигация ---
     openMain() { this.currentView = 'main'; this.loadApps(); },
     openMenu() { this.currentView = 'menu'; },
     openSysInfo() { this.currentView = 'sysinfo'; },
     openFileManager() { this.currentView = 'file_manager'; },
     openUninstallMode() { this.currentView = 'uninstall'; this.loadApps(); },
 
-    // --- УСТАНОВКА ---
     async openInstallMode() {
       this.currentView = 'install';
       this.installCandidates = [];
@@ -172,7 +161,7 @@
         
         foundPkgs.sort(); 
         this.installCandidates = foundPkgs.map(name => ({ name: name, uri: "internal://mass/" + name }));
-      } catch (error) {}
+      } catch (error) { err("MAIN", "Scan Error: " + error); }
     },
 
     async installPkg(vfsUri) {
@@ -181,6 +170,7 @@
       
       this.lastInstalledUri = vfsUri; 
       this.currentView = 'main'; 
+      log("MAIN", `Installing: ${filename}`);
 
       try {
         await file.copy({ srcUri: vfsUri, dstUri: targetUri });
@@ -194,15 +184,19 @@
           this.currentView = 'post_install_confirm'; 
         }, 1000);
 
-      } catch (err) {
+      } catch (error) {
+        err("MAIN", "Install exception: " + error);
         this.openMain();
       }
     },
 
     confirmDeletePkg() {
-      try { file.delete({ uri: this.lastInstalledUri }); } catch(e) {}
-      this.lastInstalledUri = null;
-      this.openMain();
+      log("MAIN", `Auto-cleanup: ${this.lastInstalledUri}`);
+      setTimeout(() => {
+        try { file.delete({ uri: this.lastInstalledUri }); } catch(e) {}
+        this.lastInstalledUri = null;
+        this.openMain();
+      }, 50);
     },
 
     skipDeletePkg() {
@@ -210,8 +204,7 @@
       this.openMain();
     },
 
-    // --- ЗАПУСК И УДАЛЕНИЕ ---
-    launchApp(id) { launch.launch(id); },
+    launchApp(id) { log("MAIN", `Launch: ${id}`); launch.launch(id); },
 
     uninstallApp(app) {
       this.targetApp = app;
@@ -229,7 +222,8 @@
       this.currentView = 'uninstall';
       this.targetApp = null;
       
-      try { await pkg.remove({ package: id, id: id, app: id, pkg: id }); } catch (err) {}
+      log("MAIN", `Uninstalling: ${id}`);
+      try { await pkg.remove({ package: id, id: id, app: id, pkg: id }); } catch (error) { err("MAIN", "Uninstall error: " + error); }
       setTimeout(() => { this.loadApps(); }, 1000);
     }
   }
@@ -239,9 +233,7 @@
   .app-window { display: flex; flex-direction: column; width: 100%; height: 100%; background-color: #000000; }
   .page-root { display: flex; flex-direction: column; align-items: center; width: 100%; flex: 1; }
   .mode-wrapper { display: flex; flex-direction: column; width: 100%; padding: 5px 0; }
-  
   @media screen and (shape: circle) { .mode-wrapper { padding: 50px 0; } }
-
   .confirm-screen { display: flex; flex-direction: column; justify-content: center; align-items: center; width: 100%; flex: 1; background-color: #111111; padding: 15px; }
   .warning-icon { background-color: #aa0000; margin-bottom: 15px; }
   .info-icon { background-color: #1b4d2e; margin-bottom: 15px; }
@@ -252,7 +244,6 @@
   .btn-cancel { background-color: #333333; }
   .btn-danger { background-color: #cc0000; }
   .btn-text { color: #ffffff; font-size: 18px; font-weight: bold; }
-  
   .item, .system-item { display: flex; flex-direction: row; align-items: center; justify-content: space-between; width: 100%; height: 55px; padding: 4px 12px; border-bottom: 1px solid #1a1a1a; }
   .system-item { background-color: #121224; justify-content: flex-start; }
   .back-item { background-color: #1c1c1c; }
@@ -266,11 +257,9 @@
   .icon, .icon-placeholder { width: 38px; height: 38px; margin-right: 12px; }
   .icon { object-fit: contain; }
   .icon-placeholder { background-color: #262626; border-radius: 10px; }
-
   .system-icon { background-color: #16425b; }
   .danger-icon { background-color: #5c1313; }
   .text-icon { background-color: #1d3557; }
-  
   .name { color: #FFFFFF; font-size: 20px; text-overflow: ellipsis; }
   .empty-hint { display: flex; justify-content: center; align-items: center; height: 80px; width: 100%; }
   .hint-text { color: #666668; font-size: 18px; }

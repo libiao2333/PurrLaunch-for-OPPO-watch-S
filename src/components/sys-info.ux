@@ -3,15 +3,13 @@
     <div class="system-item back-item" on:click="goBack">
       <p class="name">&lt; Back to Menu</p>
     </div>
-    
     <div class="info-container">
       <p class="info-title">System Information</p>
-      
       <div class="info-row"><p class="info-label">Device:</p><p class="info-value">{{sysModel}}</p></div>
       <div class="info-row"><p class="info-label">Environment:</p><p class="info-value">{{envType}}</p></div>
       <div class="info-row"><p class="info-label">Screen:</p><p class="info-value">{{sysShape}}</p></div>
       <div class="info-row"><p class="info-label">Resolution:</p><p class="info-value">{{sysRes}}</p></div>
-      <div class="info-row"><p class="info-label">Apps Installed:</p><p class="info-value">{{appCount}}</p></div>
+      <div class="info-row"><p class="info-label">Apps Installed:</p><p class="info-value">{{displayAppCount}}</p></div>
       <div class="info-row"><p class="info-label">Flash Storage:</p><p class="info-value">{{storageInfo}}</p></div>
       <div class="info-row"><p class="info-label">RAM Profile:</p><p class="info-value">{{ramInfo}}</p></div>
     </div>
@@ -20,10 +18,12 @@
 
 <script>
   import device from "@system.device"
+  import { log, err } from "../utils.js"
   
   export default {
-    props: ['appCount'],
+    props: ['count'],
     data: {
+      displayAppCount: 0,
       storageInfo: "Loading...",
       ramInfo: "N/A",
       sysModel: "Loading...",
@@ -33,14 +33,17 @@
     },
 
     onInit() {
+      this.displayAppCount = this.count || 0;
+      log("SYSINFO", `Component initialized. Apps: ${this.displayAppCount}`);
       this.loadSystemInfo();
     },
 
     async loadSystemInfo() {
+      log("SYSINFO", "Loading hardware details...");
       this.ramInfo = "N/A";
       this.storageInfo = "N/A";
       this.sysModel = "Unknown";
-      this.envType = "Real Device";
+      this.envType = "Hardware Watch";
       this.sysShape = "Unknown";
       this.sysRes = "N/A";
 
@@ -50,7 +53,7 @@
           if (device.screenShape) this.sysShape = device.screenShape === 'circle' ? 'Circle' : 'Rectangle';
           if (device.screenWidth && device.screenHeight) this.sysRes = `${device.screenWidth}x${device.screenHeight}`;
         }
-      } catch (e) {}
+      } catch (e) { err("SYSINFO", "Props read error: " + e); }
 
       try {
         if (device && typeof device.getInfo === 'function') {
@@ -62,33 +65,28 @@
                 this.envType = "PC Emulator";
                 this.sysModel = "Emulator (" + (info.model || "Generic") + ")";
               } else {
-                this.envType = "Hardware Watch";
                 this.sysModel = info.model || info.deviceName || info.brand || "DT Watch";
               }
             },
-            fail: () => { this.envType = "Unknown (Fail)"; }
+            fail: (data, code) => { err("SYSINFO", `getInfo fail: ${code}`); }
           });
         }
-      } catch (e) {}
+      } catch (e) { err("SYSINFO", "getInfo exception: " + e); }
 
       try {
         if (device && typeof device.getAvailableStorage === 'function') {
           const availRes = await device.getAvailableStorage();
           const totalRes = await device.getTotalStorage();
-          const extractBytes = (res) => {
-            if (typeof res === 'number') return res;
-            if (typeof res === 'string') return parseInt(res, 10);
-            if (typeof res === 'object' && res !== null) return res.size || res.available || res.total || 0;
-            return 0;
-          };
+          const extractBytes = (r) => (typeof r === 'number' ? r : (typeof r === 'string' ? parseInt(r,10) : (r ? r.size || r.available || r.total || 0 : 0)));
           const availBytes = extractBytes(availRes);
           const totalBytes = extractBytes(totalRes);
-          const toMB = (bytes) => (isNaN(bytes) || bytes === 0) ? "?" : (bytes / (1024 * 1024)).toFixed(1) + " MB";
+          const toMB = (b) => (isNaN(b) || b === 0) ? "?" : (b / (1024 * 1024)).toFixed(1) + " MB";
 
-          if (availBytes > 0 && totalBytes > 0) this.storageInfo = `${toMB(availBytes)} /${toMB(totalBytes)}`;
+          if (availBytes > 0 && totalBytes > 0) this.storageInfo = `${toMB(availBytes)} / ${toMB(totalBytes)}`;
           else if (availBytes > 0) this.storageInfo = `Free ${toMB(availBytes)}`;
         }
       } catch (e) {
+        err("SYSINFO", "Storage access error");
         this.storageInfo = "Permission Denied";
       }
     },
@@ -100,45 +98,14 @@
 </script>
 
 <style>
-  .mode-wrapper {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    padding: 5px 0;
-  }
-
-  @media screen and (shape: circle) {
-    .mode-wrapper { padding: 50px 0; }
-  }
-
-  .info-container {
-    display: flex;
-    flex-direction: column;
-    width: 92%;
-    align-self: center;
-    background-color: #141414;
-    border-radius: 12px;
-    padding: 15px 14px;
-    margin: 10px 0;
-    border: 1px solid #2a2a2a;
-  }
+  .mode-wrapper { display: flex; flex-direction: column; width: 100%; padding: 5px 0; }
+  @media screen and (shape: circle) { .mode-wrapper { padding: 50px 0; } }
+  .info-container { display: flex; flex-direction: column; width: 92%; align-self: center; background-color: #141414; border-radius: 12px; padding: 15px 14px; margin: 10px 0; border: 1px solid #2a2a2a; }
   .info-title { color: #ffffff; font-size: 22px; font-weight: bold; margin-bottom: 12px; text-align: center; }
   .info-row { display: flex; justify-content: space-between; align-items: center; margin: 4px 0; border-bottom: 1px solid #1a1a1a; padding-bottom: 4px; }
   .info-label { color: #888888; font-size: 16px; }
   .info-value { color: #43a047; font-size: 16px; font-weight: bold; text-align: right; }
-
-  .system-item {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    height: 55px; 
-    padding: 4px 12px;
-    border-bottom: 1px solid #1a1a1a;
-    background-color: #121224;
-    justify-content: flex-start;
-  }
+  .system-item { display: flex; flex-direction: row; align-items: center; width: 100%; height: 55px; padding: 4px 12px; border-bottom: 1px solid #1a1a1a; background-color: #121224; justify-content: flex-start; }
   .back-item { background-color: #1c1c1c; }
   .name { color: #FFFFFF; font-size: 20px; text-overflow: ellipsis; }
 </style>

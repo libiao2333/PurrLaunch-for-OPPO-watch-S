@@ -1,6 +1,5 @@
 <template>
   <div class="mode-wrapper">
-    
     <div class="confirm-screen" if="fmView === 'confirm'">
       <div class="icon-placeholder system-icon warning-icon"></div>
       <p class="confirm-title">Delete File?</p>
@@ -24,23 +23,12 @@
       <div class="system-item back-item" on:click="goBack">
         <p class="name">&lt; Back to Menu</p>
       </div>
-      
       <div class="tab-row">
-        <div class="tab-btn {{fmCurrentDir === 'internal://mass/' ? 'tab-active' : ''}}" on:click="loadDir('internal://mass/')">
-          <p class="tab-text">Mass</p>
-        </div>
-        <div class="tab-btn {{fmCurrentDir === 'internal://files/' ? 'tab-active' : ''}}" on:click="loadDir('internal://files/')">
-          <p class="tab-text">Files</p>
-        </div>
-        <div class="tab-btn {{fmCurrentDir === 'internal://cache/' ? 'tab-active' : ''}}" on:click="loadDir('internal://cache/')">
-          <p class="tab-text">Cache</p>
-        </div>
+        <div class="tab-btn {{fmCurrentDir === 'internal://mass/' ? 'tab-active' : ''}}" on:click="loadDir('internal://mass/')"><p class="tab-text">Mass</p></div>
+        <div class="tab-btn {{fmCurrentDir === 'internal://files/' ? 'tab-active' : ''}}" on:click="loadDir('internal://files/')"><p class="tab-text">Files</p></div>
+        <div class="tab-btn {{fmCurrentDir === 'internal://cache/' ? 'tab-active' : ''}}" on:click="loadDir('internal://cache/')"><p class="tab-text">Cache</p></div>
       </div>
-
-      <div class="empty-hint" if="fmFiles.length === 0">
-        <p class="hint-text">Folder is empty</p>
-      </div>
-
+      <div class="empty-hint" if="fmFiles.length === 0"><p class="hint-text">Folder is empty</p></div>
       <div class="item" for="f in fmFiles">
         <div class="launch-zone" on:click="f.isText ? viewFile(f) : null">
           <div class="icon-placeholder system-icon {{f.isText ? 'text-icon' : 'file-icon'}}"></div>
@@ -51,16 +39,16 @@
         </div>
       </div>
     </div>
-
   </div>
 </template>
 
 <script>
   import file from "@system.file"
+  import { log, err } from "../utils.js"
   
   export default {
     data: {
-      fmView: 'list', // 'list' | 'text' | 'confirm'
+      fmView: 'list',
       fmCurrentDir: 'internal://mass/',
       fmFiles: [],
       targetFile: null,
@@ -68,10 +56,12 @@
     },
 
     onInit() {
+      log("FM", "Initialized");
       this.loadDir(this.fmCurrentDir);
     },
 
     async loadDir(dir) {
+      log("FM", `Loading dir: ${dir}`);
       this.fmCurrentDir = dir;
       this.fmFiles = [];
       try {
@@ -79,17 +69,14 @@
         let fNames = Array.isArray(list) ? list : (list && list.fileList ? list.fileList : []);
         const textExtRegex = /\.(txt|log|md|xml|json|ux|js|css)$/i;
 
-        let parsedFiles = fNames.map(name => {
-          return { name: name, uri: dir + name, isText: textExtRegex.test(name) };
-        });
+        let parsedFiles = fNames.map(name => ({ name: name, uri: dir + name, isText: textExtRegex.test(name) }));
         parsedFiles.sort((a, b) => a.name.localeCompare(b.name));
         this.fmFiles = parsedFiles;
-      } catch (error) {
-        console.error("FM Scan Error: " + error);
-      }
+      } catch (error) { err("FM", "Scan Error: " + error); }
     },
 
     async viewFile(f) {
+      log("FM", `Reading file: ${f.uri}`);
       this.fmView = 'text';
       this.textContent = 'Loading...';
       try {
@@ -100,26 +87,44 @@
               success: (data) => resolve((data && data.text !== undefined) ? data.text : (typeof data === 'string' ? data : JSON.stringify(data))),
               fail: (data, code) => resolve(`Error reading file (Code: ${code})`)
             });
-          } catch (apiErr) {
-            resolve(`API Error: ${apiErr}`);
-          }
+          } catch (apiErr) { resolve(`API Error: ${apiErr}`); }
         });
         this.textContent = textResult || '(File is empty)';
-      } catch (e) {
-        this.textContent = 'Exception: ' + e;
-      }
+      } catch (e) { this.textContent = 'Exception: ' + e; }
     },
 
     promptDeleteFile(f) {
+      log("FM", `Prompt delete: ${f.uri}`);
       this.targetFile = f;
       this.fmView = 'confirm';
     },
 
+    /**
+     * Паттерн асинхронного удаления с использованием макро-задач (setTimeout)
+     */
     executeFileDelete() {
-      try { file.delete({ uri: this.targetFile.uri }); } catch(e){}
+      if (!this.targetFile) return;
+      const uriToDelete = this.targetFile.uri;
+      
+      log("FM", `EXECUTE DELETE for: ${uriToDelete}`);
       this.targetFile = null;
-      this.fmView = 'list';
-      this.loadDir(this.fmCurrentDir);
+      this.fmView = 'list'; 
+
+      // Выносим удаление в следующий такт Event Loop
+      setTimeout(() => {
+        try {
+          file.delete({ uri: uriToDelete });
+          log("FM", "Delete API called successfully");
+        } catch (error) {
+          err("FM", "Delete API Exception: " + error);
+        }
+        
+        // Даем VFS и контроллеру памяти время на обработку FAT таблицы
+        setTimeout(() => {
+          this.loadDir(this.fmCurrentDir);
+        }, 500);
+
+      }, 50);
     },
 
     cancelFileDelete() {
@@ -128,34 +133,16 @@
     },
 
     goBack() {
-      if (this.fmView !== 'list') {
-        this.fmView = 'list';
-      } else {
-        // Выходим из компонента в главное меню лаунчера
-        this.$emit('back');
-      }
+      if (this.fmView !== 'list') this.fmView = 'list';
+      else this.$emit('back');
     }
   }
 </script>
 
 <style>
-  .mode-wrapper {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    padding: 5px 0;
-  }
-  @media screen and (shape: circle) {
-    .mode-wrapper { padding: 50px 0; }
-  }
-
-  .sub-wrapper {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-  }
-
-  /* --- Диалог --- */
+  .mode-wrapper { display: flex; flex-direction: column; width: 100%; padding: 5px 0; }
+  @media screen and (shape: circle) { .mode-wrapper { padding: 50px 0; } }
+  .sub-wrapper { display: flex; flex-direction: column; width: 100%; }
   .confirm-screen { display: flex; flex-direction: column; justify-content: center; align-items: center; width: 100%; flex: 1; background-color: #111111; padding: 15px; }
   .warning-icon { background-color: #aa0000; margin-bottom: 15px; }
   .confirm-title { color: #ffffff; font-size: 22px; font-weight: bold; margin-bottom: 8px; text-align: center; }
@@ -165,18 +152,12 @@
   .btn-cancel { background-color: #333333; }
   .btn-danger { background-color: #cc0000; }
   .btn-text { color: #ffffff; font-size: 18px; font-weight: bold; }
-  
-  /* --- Вкладки ФМ --- */
   .tab-row { display: flex; flex-direction: row; width: 96%; align-self: center; justify-content: space-around; background-color: #1a1a1a; border-radius: 8px; margin: 8px 0; padding: 4px; }
   .tab-btn { display: flex; flex: 1; justify-content: center; align-items: center; height: 40px; border-radius: 6px; }
   .tab-active { background-color: #0f3460; }
   .tab-text { color: #ffffff; font-size: 16px; font-weight: bold; }
-
-  /* --- Текст --- */
   .text-container { width: 92%; align-self: center; background-color: #141414; border-radius: 8px; padding: 10px; margin-top: 10px; }
   .file-content { color: #00ff00; font-size: 16px; width: 100%; }
-
-  /* --- Элементы --- */
   .item, .system-item { display: flex; flex-direction: row; align-items: center; justify-content: space-between; width: 100%; height: 55px; padding: 4px 12px; border-bottom: 1px solid #1a1a1a; }
   .system-item { background-color: #121224; justify-content: flex-start; }
   .back-item { background-color: #1c1c1c; }
