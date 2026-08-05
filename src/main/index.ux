@@ -1,3 +1,6 @@
+<import name="sys-info" src="../components/sys-info.ux"></import>
+<import name="file-manager" src="../components/file-manager.ux"></import>
+
 <template>
   <div class="app-window">
     
@@ -5,14 +8,19 @@
       <div class="icon-placeholder system-icon warning-icon"></div>
       <p class="confirm-title">Uninstall App?</p>
       <p class="confirm-name">{{targetApp ? targetApp.name : ''}}</p>
-      
       <div class="confirm-buttons">
-        <div class="btn btn-cancel" on:click="cancelUninstall">
-          <p class="btn-text">Cancel</p>
-        </div>
-        <div class="btn btn-danger" on:click="executeUninstall">
-          <p class="btn-text">Uninstall</p>
-        </div>
+        <div class="btn btn-cancel" on:click="cancelUninstall"><p class="btn-text">Cancel</p></div>
+        <div class="btn btn-danger" on:click="executeUninstall"><p class="btn-text">Uninstall</p></div>
+      </div>
+    </div>
+
+    <div class="confirm-screen" if="currentView === 'post_install_confirm'">
+      <div class="icon-placeholder system-icon info-icon"></div>
+      <p class="confirm-title">App Installed!</p>
+      <p class="confirm-name">Delete original .pkg file to save space?</p>
+      <div class="confirm-buttons">
+        <div class="btn btn-cancel" on:click="skipDeletePkg"><p class="btn-text">Keep</p></div>
+        <div class="btn btn-danger" on:click="confirmDeletePkg"><p class="btn-text">Delete</p></div>
       </div>
     </div>
 
@@ -23,7 +31,6 @@
           <div class="icon-placeholder system-icon"></div>
           <p class="name">Menu</p>
         </div>
-        
         <div class="item" for="app in apps">
           <div class="launch-zone" on:click="launchApp(app.id)">
             <image class="icon" src="{{app.icon}}" if="app.icon" />
@@ -37,71 +44,34 @@
         <div class="system-item back-item" on:click="openMain">
           <p class="name">&lt; Back to Apps</p>
         </div>
-
         <div class="system-item action-menu-item" on:click="openSysInfo">
           <div class="icon-placeholder system-icon info-icon"></div>
           <p class="name">System Info</p>
         </div>
-
         <div class="system-item action-menu-item" on:click="openInstallMode">
           <div class="icon-placeholder system-icon"></div>
           <p class="name">Install from USB</p>
         </div>
-
+        <div class="system-item action-menu-item" on:click="openFileManager">
+          <div class="icon-placeholder system-icon text-icon"></div>
+          <p class="name">File Manager</p>
+        </div>
         <div class="system-item action-menu-item" on:click="openUninstallMode">
           <div class="icon-placeholder system-icon danger-icon"></div>
           <p class="name">Manage / Delete Apps</p>
         </div>
       </div>
 
-      <div class="mode-wrapper" if="currentView === 'sysinfo'">
-        <div class="system-item back-item" on:click="openMenu">
-          <p class="name">&lt; Back to Menu</p>
-        </div>
-        
-        <div class="info-container">
-          <p class="info-title">System Information</p>
-          
-          <div class="info-row">
-            <p class="info-label">Device:</p>
-            <p class="info-value">{{sysModel}}</p>
-          </div>
-          <div class="info-row">
-            <p class="info-label">Environment:</p>
-            <p class="info-value">{{envType}}</p>
-          </div>
-          <div class="info-row">
-            <p class="info-label">Screen:</p>
-            <p class="info-value">{{sysShape}}</p>
-          </div>
-          <div class="info-row">
-            <p class="info-label">Resolution:</p>
-            <p class="info-value">{{sysRes}}</p>
-          </div>
-          <div class="info-row">
-            <p class="info-label">Apps Installed:</p>
-            <p class="info-value">{{apps.length}}</p>
-          </div>
-          <div class="info-row">
-            <p class="info-label">Flash Storage:</p>
-            <p class="info-value">{{storageInfo}}</p>
-          </div>
-          <div class="info-row">
-            <p class="info-label">RAM Profile:</p>
-            <p class="info-value">{{ramInfo}}</p>
-          </div>
-        </div>
-      </div>
+      <sys-info if="currentView === 'sysinfo'" app-count="{{apps.length}}" on:back="openMenu"></sys-info>
+      <file-manager if="currentView === 'file_manager'" on:back="openMenu"></file-manager>
 
       <div class="mode-wrapper" if="currentView === 'install'">
         <div class="system-item back-item" on:click="openMenu">
           <p class="name">&lt; Back to Menu</p>
         </div>
-        
         <div class="empty-hint" if="installCandidates.length === 0">
           <p class="hint-text">No .pkg files found</p>
         </div>
-
         <div class="item" for="file in installCandidates">
           <div class="launch-zone">
             <div class="icon-placeholder system-icon"></div>
@@ -117,11 +87,9 @@
         <div class="system-item back-item" on:click="openMenu">
           <p class="name">&lt; Back to Menu</p>
         </div>
-
         <div class="empty-hint" if="apps.length === 0">
           <p class="hint-text">No 3rd-party apps</p>
         </div>
-
         <div class="item" for="app in apps">
           <div class="launch-zone">
             <image class="icon" src="{{app.icon}}" if="app.icon" />
@@ -142,137 +110,28 @@
   import pkg from "@system.package"
   import launch from "@system.launch"
   import file from "@system.file"
-  import device from "@system.device"
   
   export default {
     data: {
       apps: [],
       installCandidates: [],
-      currentView: 'main', // 'main' | 'menu' | 'install' | 'uninstall' | 'confirm' | 'sysinfo'
+      currentView: 'main', 
       targetApp: null,
-      
-      // Системные характеристики
-      storageInfo: "Loading...",
-      ramInfo: "N/A",
-      sysModel: "Loading...",
-      envType: "Checking...",
-      sysShape: "N/A",
-      sysRes: "N/A"
+      lastInstalledUri: null
     },
 
     onInit() {
       this.loadApps();
     },
 
-    /**
-     * Асинхронное получение системных данных через device.getInfo()
-     */
-    async loadSystemInfo() {
-      this.ramInfo = "N/A";
-      this.storageInfo = "N/A";
-      this.sysModel = "Unknown";
-      this.envType = "Real Device";
-      this.sysShape = "Unknown";
-      this.sysRes = "N/A";
-
-      // 1. Чтение синхронных свойств экрана и ОЗУ
-      try {
-        if (device) {
-          if (device.memoryProfile) this.ramInfo = String(device.memoryProfile);
-          if (device.screenShape) {
-            this.sysShape = device.screenShape === 'circle' ? 'Circle' : 'Rectangle';
-          }
-          if (device.screenWidth && device.screenHeight) {
-            this.sysRes = `${device.screenWidth}x${device.screenHeight}`;
-          }
-        }
-      } catch (e) {
-        console.error("Sync Device Props Error: " + e);
-      }
-
-      // 2. Асинхронный вызов device.getInfo() для модели и эмулятора
-      try {
-        if (device && typeof device.getInfo === 'function') {
-          device.getInfo({
-            success: (info) => {
-              console.log("[PurrLaunch] device.getInfo success: " + JSON.stringify(info));
-              
-              const product = (info.product || '').toLowerCase();
-              const deviceName = (info.deviceName || info.model || '').toLowerCase();
-              
-              // Проверка на эмулятор ПК
-              if (product === 'emulator' || deviceName === 'emulator') {
-                this.envType = "PC Emulator";
-                this.sysModel = "Emulator (" + (info.model || "Generic") + ")";
-              } else {
-                this.envType = "Hardware Watch";
-                this.sysModel = info.model || info.deviceName || info.brand || "DT Watch";
-              }
-            },
-            fail: (data, code) => {
-              console.error(`device.getInfo fail: code=${code}, data=${data}`);
-              this.envType = "Unknown (Fail)";
-            }
-          });
-        }
-      } catch (e) {
-        console.error("device.getInfo Exception: " + e);
-      }
-
-      // 3. Флеш-память (ПЗУ)
-      try {
-        if (device && typeof device.getAvailableStorage === 'function') {
-          const availRes = await device.getAvailableStorage();
-          const totalRes = await device.getTotalStorage();
-
-          const extractBytes = (res) => {
-            if (typeof res === 'number') return res;
-            if (typeof res === 'string') return parseInt(res, 10);
-            if (typeof res === 'object' && res !== null) {
-              return res.size || res.available || res.total || 0;
-            }
-            return 0;
-          };
-
-          const availBytes = extractBytes(availRes);
-          const totalBytes = extractBytes(totalRes);
-
-          const toMB = (bytes) => {
-            if (isNaN(bytes) || bytes === 0) return "?";
-            return (bytes / (1024 * 1024)).toFixed(1) + " MB";
-          };
-
-          if (availBytes > 0 && totalBytes > 0) {
-            this.storageInfo = `${toMB(availBytes)} / ${toMB(totalBytes)}`;
-          } else if (availBytes > 0) {
-            this.storageInfo = `Free ${toMB(availBytes)}`;
-          }
-        }
-      } catch (e) {
-        console.error("Storage Access Error: " + e);
-        this.storageInfo = "Permission Denied";
-      }
-    },
-
-    /**
-     * Загрузка списка приложений из ADBT_Applet с исключениями
-     */
     loadApps() {
       const appIds = pkg.list("app");
-      console.log("[PurrLaunch] Raw app IDs from OS: " + JSON.stringify(appIds));
-      
       let result = [];
       
       for (let id of appIds) {
-        // Исключаем PurrLaunch, эмулятор и системный лаунчер эмулятора
-        if (
-          id === "com.xfaith.woodenfish" || 
-          id === "emulator.launcher" || 
-          id.startsWith("emulator.")
-        ) {
+        if (id === "com.xfaith.woodenfish" || id === "emulator.launcher" || id.startsWith("emulator.")) {
           continue;
         }
-        
         const manifest = pkg.getInfo(id);
         if (manifest) {
           result.push({
@@ -282,93 +141,77 @@
           });
         }
       }
+
+      result.sort((a, b) => {
+        const nameA = a.name.toUpperCase();
+        const nameB = b.name.toUpperCase();
+        if (nameA < nameB) return -1;
+        if (nameA > nameB) return 1;
+        return 0;
+      });
+
       this.apps = result;
     },
 
-    // --- Навигация по экранам ---
-    openMain() {
-      this.currentView = 'main';
-      this.loadApps();
-    },
+    // --- Навигация ---
+    openMain() { this.currentView = 'main'; this.loadApps(); },
+    openMenu() { this.currentView = 'menu'; },
+    openSysInfo() { this.currentView = 'sysinfo'; },
+    openFileManager() { this.currentView = 'file_manager'; },
+    openUninstallMode() { this.currentView = 'uninstall'; this.loadApps(); },
 
-    openMenu() {
-      this.currentView = 'menu';
-    },
-
-    openSysInfo() {
-      this.currentView = 'sysinfo';
-      this.loadSystemInfo();
-    },
-
-    openUninstallMode() {
-      this.currentView = 'uninstall';
-      this.loadApps();
-    },
-
-    /**
-     * Поиск .pkg файлов на USB-диске
-     */
+    // --- УСТАНОВКА ---
     async openInstallMode() {
       this.currentView = 'install';
       this.installCandidates = [];
-      
       try {
         const files = await file.list({ uri: "internal://mass/" });
         let foundPkgs = [];
+        if (Array.isArray(files)) foundPkgs = files.filter(f => typeof f === 'string' && f.endsWith('.pkg'));
+        else if (files && Array.isArray(files.fileList)) foundPkgs = files.fileList.filter(f => typeof f === 'string' && f.endsWith('.pkg'));
         
-        if (Array.isArray(files)) {
-          foundPkgs = files.filter(f => typeof f === 'string' && f.endsWith('.pkg'));
-        } else if (files && Array.isArray(files.fileList)) {
-          foundPkgs = files.fileList.filter(f => typeof f === 'string' && f.endsWith('.pkg'));
-        }
-
-        this.installCandidates = foundPkgs.map(name => ({
-          name: name,
-          uri: "internal://mass/" + name
-        }));
-      } catch (error) {
-        console.error("VFS Scan Error: " + error);
-      }
+        foundPkgs.sort(); 
+        this.installCandidates = foundPkgs.map(name => ({ name: name, uri: "internal://mass/" + name }));
+      } catch (error) {}
     },
 
-    /**
-     * Установка пакета (Staging Cache + OEM Key + I/O Barrier)
-     */
     async installPkg(vfsUri) {
       const filename = vfsUri.split('/').pop();
       const targetUri = "internal://files/" + filename; 
       
-      this.currentView = 'main';
-      console.log(`[PurrLaunch] Installing: ${filename}`);
+      this.lastInstalledUri = vfsUri; 
+      this.currentView = 'main'; 
 
       try {
         await file.copy({ srcUri: vfsUri, dstUri: targetUri });
-        await new Promise(r => setTimeout(r, 800)); // I/O Barrier
+        await new Promise(r => setTimeout(r, 800)); 
 
-        const config = {
-          src: targetUri,
-          force: true,
-          verify: false
-        };
-        
+        const config = { src: targetUri, force: true, verify: false };
         await pkg.install(config);
-        console.log(`[PurrLaunch] Installed ${filename}`);
 
         setTimeout(() => {
           try { file.delete({ uri: targetUri }); } catch(e){}
-          this.loadApps();
+          this.currentView = 'post_install_confirm'; 
         }, 1000);
 
       } catch (err) {
-        console.error(`[PurrLaunch] Install error: ${err.message || JSON.stringify(err)}`);
-        this.loadApps();
+        this.openMain();
       }
     },
 
-    launchApp(id) {
-      console.log(`[PurrLaunch] Launching: ${id}`);
-      launch.launch(id);
+    confirmDeletePkg() {
+      try { file.delete({ uri: this.lastInstalledUri }); } catch(e) {}
+      this.lastInstalledUri = null;
+      this.openMain();
     },
+
+    skipDeletePkg() {
+      this.lastInstalledUri = null;
+      this.openMain();
+    },
+
+    // --- ЗАПУСК И УДАЛЕНИЕ ---
+    launchApp(id) { launch.launch(id); },
 
     uninstallApp(app) {
       this.targetApp = app;
@@ -382,249 +225,53 @@
 
     async executeUninstall() {
       if (!this.targetApp) return;
-      
       const id = this.targetApp.id;
       this.currentView = 'uninstall';
       this.targetApp = null;
       
-      console.log(`[PurrLaunch] Uninstalling: ${id}`);
-      try {
-        await pkg.remove({
-          package: id,
-          id: id,
-          app: id,
-          pkg: id
-        });
-        console.log(`[PurrLaunch] Uninstalled ${id}`);
-      } catch (err) {
-        console.error(`[PurrLaunch] Uninstall error: ${err.message || JSON.stringify(err)}`);
-      }
-
-      setTimeout(() => {
-        this.loadApps();
-      }, 1000);
+      try { await pkg.remove({ package: id, id: id, app: id, pkg: id }); } catch (err) {}
+      setTimeout(() => { this.loadApps(); }, 1000);
     }
   }
 </script>
 
 <style>
-  .app-window {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    height: 100%;
-    background-color: #000000;
-  }
-
-  .page-root {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    width: 100%;
-    flex: 1;
-  }
+  .app-window { display: flex; flex-direction: column; width: 100%; height: 100%; background-color: #000000; }
+  .page-root { display: flex; flex-direction: column; align-items: center; width: 100%; flex: 1; }
+  .mode-wrapper { display: flex; flex-direction: column; width: 100%; padding: 5px 0; }
   
-  .mode-wrapper {
-    display: flex;
-    flex-direction: column;
-    width: 100%;
-    padding: 5px 0;
-  }
-  
-  /* Адаптация отступов под круглый экран */
-  @media screen and (shape: circle) {
-    .mode-wrapper {
-      padding: 50px 0; 
-    }
-  }
+  @media screen and (shape: circle) { .mode-wrapper { padding: 50px 0; } }
 
-  /* --- Стили экрана System Info --- */
-  .info-container {
-    display: flex;
-    flex-direction: column;
-    width: 92%;
-    align-self: center;
-    background-color: #141414;
-    border-radius: 12px;
-    padding: 15px 14px;
-    margin: 10px 0;
-    border: 1px solid #2a2a2a;
-  }
-
-  .info-title {
-    color: #ffffff;
-    font-size: 22px;
-    font-weight: bold;
-    margin-bottom: 12px;
-    text-align: center;
-  }
-
-  .info-row {
-    display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: center;
-    margin: 4px 0;
-    border-bottom: 1px solid #1a1a1a;
-    padding-bottom: 4px;
-  }
-
-  .info-label {
-    color: #888888;
-    font-size: 16px;
-  }
-
-  .info-value {
-    color: #43a047;
-    font-size: 16px;
-    font-weight: bold;
-    text-align: right;
-  }
-  
-  /* --- Модальное окно подтверждения --- */
-  .confirm-screen {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    width: 100%;
-    flex: 1;
-    background-color: #111111;
-    padding: 15px;
-  }
-
-  .warning-icon {
-    background-color: #aa0000;
-    margin-bottom: 15px;
-    margin-right: 0;
-  }
-
-  .confirm-title {
-    color: #ffffff;
-    font-size: 22px;
-    font-weight: bold;
-    margin-bottom: 8px;
-    text-align: center;
-  }
-
-  .confirm-name {
-    color: #ffaa00;
-    font-size: 18px;
-    margin-bottom: 25px;
-    text-align: center;
-    text-overflow: ellipsis;
-  }
-
-  .confirm-buttons {
-    display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-    width: 100%;
-  }
-
-  .btn {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 48px;
-    flex: 1;
-    border-radius: 24px;
-    margin: 0 6px;
-  }
-
+  .confirm-screen { display: flex; flex-direction: column; justify-content: center; align-items: center; width: 100%; flex: 1; background-color: #111111; padding: 15px; }
+  .warning-icon { background-color: #aa0000; margin-bottom: 15px; }
+  .info-icon { background-color: #1b4d2e; margin-bottom: 15px; }
+  .confirm-title { color: #ffffff; font-size: 22px; font-weight: bold; margin-bottom: 8px; text-align: center; }
+  .confirm-name { color: #ffaa00; font-size: 18px; margin-bottom: 25px; text-align: center; text-overflow: ellipsis; }
+  .confirm-buttons { display: flex; width: 100%; flex-direction: row;}
+  .btn { display: flex; justify-content: center; align-items: center; height: 48px; flex: 1; border-radius: 24px; margin: 0 6px; }
   .btn-cancel { background-color: #333333; }
   .btn-danger { background-color: #cc0000; }
-
-  .btn-text {
-    color: #ffffff;
-    font-size: 18px;
-    font-weight: bold;
-  }
+  .btn-text { color: #ffffff; font-size: 18px; font-weight: bold; }
   
-  /* --- Элементы списков (Сжатые интервалы) --- */
-  .item, .system-item {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    justify-content: space-between;
-    width: 100%;
-    height: 55px;
-    padding: 4px 12px;
-    border-bottom: 1px solid #1a1a1a;
-  }
-
-  .system-item {
-    background-color: #121224;
-    justify-content: flex-start;
-  }
-
-  .back-item {
-    background-color: #1c1c1c;
-  }
-
-  .menu-btn-item {
-    background-color: #0d2b45;
-  }
-  
-  .launch-zone {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    flex: 1; 
-  }
-  
-  .action-zone {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 58px;
-    height: 38px;
-    border-radius: 6px;
-  }
-
+  .item, .system-item { display: flex; flex-direction: row; align-items: center; justify-content: space-between; width: 100%; height: 55px; padding: 4px 12px; border-bottom: 1px solid #1a1a1a; }
+  .system-item { background-color: #121224; justify-content: flex-start; }
+  .back-item { background-color: #1c1c1c; }
+  .menu-btn-item { background-color: #0d2b45; }
+  .launch-zone { display: flex; align-items: center; flex: 1; }
+  .action-zone { display: flex; align-items: center; justify-content: center; width: 58px; height: 38px; border-radius: 6px; }
   .delete-btn { background-color: #4a0000; }
   .install-btn { background-color: #004a11; }
-  
-  .action-text {
-    font-size: 15px;
-    font-weight: bold;
-    color: #ffffff;
-  }
-
+  .action-text { font-size: 15px; font-weight: bold; color: #ffffff; }
   .delete-text { color: #ff5555; }
-  
-  .icon, .icon-placeholder {
-    width: 38px;
-    height: 38px;
-    margin-right: 12px;
-  }
-  
+  .icon, .icon-placeholder { width: 38px; height: 38px; margin-right: 12px; }
   .icon { object-fit: contain; }
-  .icon-placeholder {
-    background-color: #262626;
-    border-radius: 10px;
-  }
+  .icon-placeholder { background-color: #262626; border-radius: 10px; }
 
   .system-icon { background-color: #16425b; }
   .danger-icon { background-color: #5c1313; }
-  .info-icon { background-color: #1b4d2e; }
+  .text-icon { background-color: #1d3557; }
   
-  .name {
-    color: #FFFFFF;
-    font-size: 20px;
-    text-overflow: ellipsis;
-  }
-
-  .empty-hint {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    height: 80px;
-    width: 100%;
-  }
-
-  .hint-text {
-    color: #666668;
-    font-size: 18px;
-  }
+  .name { color: #FFFFFF; font-size: 20px; text-overflow: ellipsis; }
+  .empty-hint { display: flex; justify-content: center; align-items: center; height: 80px; width: 100%; }
+  .hint-text { color: #666668; font-size: 18px; }
 </style>

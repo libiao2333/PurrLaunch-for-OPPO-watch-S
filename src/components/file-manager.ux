@@ -1,0 +1,196 @@
+<template>
+  <div class="mode-wrapper">
+    
+    <div class="confirm-screen" if="fmView === 'confirm'">
+      <div class="icon-placeholder system-icon warning-icon"></div>
+      <p class="confirm-title">Delete File?</p>
+      <p class="confirm-name">{{targetFile ? targetFile.name : ''}}</p>
+      <div class="confirm-buttons">
+        <div class="btn btn-cancel" on:click="cancelFileDelete"><p class="btn-text">Cancel</p></div>
+        <div class="btn btn-danger" on:click="executeFileDelete"><p class="btn-text">Delete</p></div>
+      </div>
+    </div>
+
+    <div class="sub-wrapper" if="fmView === 'text'">
+      <div class="system-item back-item" on:click="goBack">
+        <p class="name">&lt; Back to Files</p>
+      </div>
+      <div class="text-container">
+        <text class="file-content">{{textContent}}</text>
+      </div>
+    </div>
+
+    <div class="sub-wrapper" if="fmView === 'list'">
+      <div class="system-item back-item" on:click="goBack">
+        <p class="name">&lt; Back to Menu</p>
+      </div>
+      
+      <div class="tab-row">
+        <div class="tab-btn {{fmCurrentDir === 'internal://mass/' ? 'tab-active' : ''}}" on:click="loadDir('internal://mass/')">
+          <p class="tab-text">Mass</p>
+        </div>
+        <div class="tab-btn {{fmCurrentDir === 'internal://files/' ? 'tab-active' : ''}}" on:click="loadDir('internal://files/')">
+          <p class="tab-text">Files</p>
+        </div>
+        <div class="tab-btn {{fmCurrentDir === 'internal://cache/' ? 'tab-active' : ''}}" on:click="loadDir('internal://cache/')">
+          <p class="tab-text">Cache</p>
+        </div>
+      </div>
+
+      <div class="empty-hint" if="fmFiles.length === 0">
+        <p class="hint-text">Folder is empty</p>
+      </div>
+
+      <div class="item" for="f in fmFiles">
+        <div class="launch-zone" on:click="f.isText ? viewFile(f) : null">
+          <div class="icon-placeholder system-icon {{f.isText ? 'text-icon' : 'file-icon'}}"></div>
+          <p class="name">{{f.name}}</p>
+        </div>
+        <div class="action-zone delete-btn" on:click="promptDeleteFile(f)">
+          <p class="action-text delete-text">DEL</p>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</template>
+
+<script>
+  import file from "@system.file"
+  
+  export default {
+    data: {
+      fmView: 'list', // 'list' | 'text' | 'confirm'
+      fmCurrentDir: 'internal://mass/',
+      fmFiles: [],
+      targetFile: null,
+      textContent: ''
+    },
+
+    onInit() {
+      this.loadDir(this.fmCurrentDir);
+    },
+
+    async loadDir(dir) {
+      this.fmCurrentDir = dir;
+      this.fmFiles = [];
+      try {
+        const list = await file.list({ uri: dir });
+        let fNames = Array.isArray(list) ? list : (list && list.fileList ? list.fileList : []);
+        const textExtRegex = /\.(txt|log|md|xml|json|ux|js|css)$/i;
+
+        let parsedFiles = fNames.map(name => {
+          return { name: name, uri: dir + name, isText: textExtRegex.test(name) };
+        });
+        parsedFiles.sort((a, b) => a.name.localeCompare(b.name));
+        this.fmFiles = parsedFiles;
+      } catch (error) {
+        console.error("FM Scan Error: " + error);
+      }
+    },
+
+    async viewFile(f) {
+      this.fmView = 'text';
+      this.textContent = 'Loading...';
+      try {
+        let textResult = await new Promise((resolve) => {
+          try {
+            file.readText({
+              uri: f.uri,
+              success: (data) => resolve((data && data.text !== undefined) ? data.text : (typeof data === 'string' ? data : JSON.stringify(data))),
+              fail: (data, code) => resolve(`Error reading file (Code: ${code})`)
+            });
+          } catch (apiErr) {
+            resolve(`API Error: ${apiErr}`);
+          }
+        });
+        this.textContent = textResult || '(File is empty)';
+      } catch (e) {
+        this.textContent = 'Exception: ' + e;
+      }
+    },
+
+    promptDeleteFile(f) {
+      this.targetFile = f;
+      this.fmView = 'confirm';
+    },
+
+    executeFileDelete() {
+      try { file.delete({ uri: this.targetFile.uri }); } catch(e){}
+      this.targetFile = null;
+      this.fmView = 'list';
+      this.loadDir(this.fmCurrentDir);
+    },
+
+    cancelFileDelete() {
+      this.targetFile = null;
+      this.fmView = 'list';
+    },
+
+    goBack() {
+      if (this.fmView !== 'list') {
+        this.fmView = 'list';
+      } else {
+        // Выходим из компонента в главное меню лаунчера
+        this.$emit('back');
+      }
+    }
+  }
+</script>
+
+<style>
+  .mode-wrapper {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding: 5px 0;
+  }
+  @media screen and (shape: circle) {
+    .mode-wrapper { padding: 50px 0; }
+  }
+
+  .sub-wrapper {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+  }
+
+  /* --- Диалог --- */
+  .confirm-screen { display: flex; flex-direction: column; justify-content: center; align-items: center; width: 100%; flex: 1; background-color: #111111; padding: 15px; }
+  .warning-icon { background-color: #aa0000; margin-bottom: 15px; }
+  .confirm-title { color: #ffffff; font-size: 22px; font-weight: bold; margin-bottom: 8px; text-align: center; }
+  .confirm-name { color: #ffaa00; font-size: 18px; margin-bottom: 25px; text-align: center; text-overflow: ellipsis; }
+  .confirm-buttons { display: flex; width: 100%; flex-direction: row;}
+  .btn { display: flex; justify-content: center; align-items: center; height: 48px; flex: 1; border-radius: 24px; margin: 0 6px; }
+  .btn-cancel { background-color: #333333; }
+  .btn-danger { background-color: #cc0000; }
+  .btn-text { color: #ffffff; font-size: 18px; font-weight: bold; }
+  
+  /* --- Вкладки ФМ --- */
+  .tab-row { display: flex; flex-direction: row; width: 96%; align-self: center; justify-content: space-around; background-color: #1a1a1a; border-radius: 8px; margin: 8px 0; padding: 4px; }
+  .tab-btn { display: flex; flex: 1; justify-content: center; align-items: center; height: 40px; border-radius: 6px; }
+  .tab-active { background-color: #0f3460; }
+  .tab-text { color: #ffffff; font-size: 16px; font-weight: bold; }
+
+  /* --- Текст --- */
+  .text-container { width: 92%; align-self: center; background-color: #141414; border-radius: 8px; padding: 10px; margin-top: 10px; }
+  .file-content { color: #00ff00; font-size: 16px; width: 100%; }
+
+  /* --- Элементы --- */
+  .item, .system-item { display: flex; flex-direction: row; align-items: center; justify-content: space-between; width: 100%; height: 55px; padding: 4px 12px; border-bottom: 1px solid #1a1a1a; }
+  .system-item { background-color: #121224; justify-content: flex-start; }
+  .back-item { background-color: #1c1c1c; }
+  .launch-zone { display: flex; align-items: center; flex: 1; }
+  .action-zone { display: flex; align-items: center; justify-content: center; width: 58px; height: 38px; border-radius: 6px; }
+  .delete-btn { background-color: #4a0000; }
+  .action-text { font-size: 15px; font-weight: bold; color: #ffffff; }
+  .delete-text { color: #ff5555; }
+  .icon, .icon-placeholder { width: 38px; height: 38px; margin-right: 12px; }
+  .icon-placeholder { background-color: #262626; border-radius: 10px; }
+  .system-icon { background-color: #16425b; }
+  .file-icon { background-color: #454545; }
+  .text-icon { background-color: #1d3557; }
+  .name { color: #FFFFFF; font-size: 20px; text-overflow: ellipsis; }
+  .empty-hint { display: flex; justify-content: center; align-items: center; height: 80px; width: 100%; }
+  .hint-text { color: #666668; font-size: 18px; }
+</style>
