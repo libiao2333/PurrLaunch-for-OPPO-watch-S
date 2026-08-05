@@ -25,8 +25,8 @@ export function safeDeleteFile(uri) {
         // Даем UI-потоку 50мс на перерисовку DOM (закрытие диалогов)
         setTimeout(() => {
             try {
-                file.delete({ uri: safeUri });
-                log("UTILS", "Core API: file.delete executed");
+                file.remove({ uri: safeUri });
+                log("UTILS", "Core API: file.remove executed");
             } catch (e) {
                 err("UTILS", "Core API throw: " + e);
             }
