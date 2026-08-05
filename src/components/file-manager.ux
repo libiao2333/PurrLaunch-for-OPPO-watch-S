@@ -10,7 +10,7 @@
       </div>
     </div>
 
-    <div class="sub-wrapper" if="fmView === 'text'">
+    <div class="sub-wrapper" elif="fmView === 'text'">
       <div class="system-item back-item" on:click="goBack">
         <p class="name">&lt; Back to Files</p>
       </div>
@@ -19,7 +19,7 @@
       </div>
     </div>
 
-    <div class="sub-wrapper" if="fmView === 'list'">
+    <div class="sub-wrapper" elif="fmView === 'list'">
       <div class="system-item back-item" on:click="goBack">
         <p class="name">&lt; Back to Menu</p>
       </div>
@@ -127,7 +127,7 @@
   .mode-wrapper { display: flex; flex-direction: column; width: 100%; padding: 5px 0; }
   @media screen and (shape: circle) { .mode-wrapper { padding: 50px 0; } }
   .sub-wrapper { display: flex; flex-direction: column; width: 100%; }
-  .confirm-screen { display: flex; flex-direction: column; justify-content: center; align-items: center; width: 100%; flex: 1; background-color: #111111; padding: 15px; }
+  .confirm-screen { display: flex; flex-direction: column; justify-content: center; align-items: center; width: 100%; height: 350px; background-color: #111111; padding: 15px; }
   .warning-icon { background-color: #aa0000; margin-bottom: 15px; }
   .confirm-title { color: #ffffff; font-size: 22px; font-weight: bold; margin-bottom: 8px; text-align: center; }
   .confirm-name { color: #ffaa00; font-size: 18px; margin-bottom: 25px; text-align: center; text-overflow: ellipsis; }
