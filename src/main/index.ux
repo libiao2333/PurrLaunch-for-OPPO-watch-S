@@ -13,7 +13,7 @@
       </div>
     </div>
 
-    <div class="confirm-screen" if="currentView === 'post_install_confirm'">
+    <div class="confirm-screen" elif="currentView === 'post_install_confirm'">
       <div class="icon-placeholder system-icon info-icon"></div>
       <p class="confirm-title">App Installed!</p>
       <p class="confirm-name">Delete original .pkg file to save space?</p>
@@ -38,7 +38,7 @@
         </div>
       </div>
 
-      <div class="mode-wrapper" if="currentView === 'menu'">
+      <div class="mode-wrapper" elif="currentView === 'menu'">
         <div class="system-item back-item" on:click="openMain">
           <p class="name">&lt; Back to Apps</p>
         </div>
@@ -60,10 +60,10 @@
         </div>
       </div>
 
-      <sys-info if="currentView === 'sysinfo'" count="{{apps.length}}" on:back="openMenu"></sys-info>
-      <file-manager if="currentView === 'file_manager'" on:back="openMenu"></file-manager>
+      <sys-info elif="currentView === 'sysinfo'" count="{{apps.length}}" on:back="openMenu"></sys-info>
+      <file-manager elif="currentView === 'file_manager'" on:back="openMenu"></file-manager>
 
-      <div class="mode-wrapper" if="currentView === 'install'">
+      <div class="mode-wrapper" elif="currentView === 'install'">
         <div class="system-item back-item" on:click="openMenu">
           <p class="name">&lt; Back to Menu</p>
         </div>
@@ -81,7 +81,7 @@
         </div>
       </div>
 
-      <div class="mode-wrapper" if="currentView === 'uninstall'">
+      <div class="mode-wrapper" elif="currentView === 'uninstall'">
         <div class="system-item back-item" on:click="openMenu">
           <p class="name">&lt; Back to Menu</p>
         </div>
