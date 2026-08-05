@@ -44,7 +44,7 @@
 
 <script>
   import file from "@system.file"
-  import { log, err } from "../utils.js"
+  import { log, err, safeDeleteFile, safeReadText } from "../utils.js"
   
   export default {
     data: {
@@ -79,18 +79,9 @@
       log("FM", `Reading file: ${f.uri}`);
       this.fmView = 'text';
       this.textContent = 'Loading...';
-      try {
-        let textResult = await new Promise((resolve) => {
-          try {
-            file.readText({
-              uri: f.uri,
-              success: (data) => resolve((data && data.text !== undefined) ? data.text : (typeof data === 'string' ? data : JSON.stringify(data))),
-              fail: (data, code) => resolve(`Error reading file (Code: ${code})`)
-            });
-          } catch (apiErr) { resolve(`API Error: ${apiErr}`); }
-        });
-        this.textContent = textResult || '(File is empty)';
-      } catch (e) { this.textContent = 'Exception: ' + e; }
+      
+      // Использование вынесенной функции из utils.js
+      this.textContent = await safeReadText(f.uri);
     },
 
     promptDeleteFile(f) {
@@ -99,32 +90,25 @@
       this.fmView = 'confirm';
     },
 
-    /**
-     * Паттерн асинхронного удаления с использованием макро-задач (setTimeout)
-     */
-    executeFileDelete() {
+    async executeFileDelete() {
       if (!this.targetFile) return;
-      const uriToDelete = this.targetFile.uri;
       
-      log("FM", `EXECUTE DELETE for: ${uriToDelete}`);
+      // 1. Извлекаем примитивную строку ДО переключения контекста UI
+      const uriToDelete = String(this.targetFile.uri);
+      
+      // 2. Уничтожаем объекты в DOM
       this.targetFile = null;
       this.fmView = 'list'; 
+      this.fmFiles = []; // Прячем элементы на время I/O транзакции
+      
+      log("FM", `Sending unboxed string to utils: ${uriToDelete}`);
 
-      // Выносим удаление в следующий такт Event Loop
-      setTimeout(() => {
-        try {
-          file.delete({ uri: uriToDelete });
-          log("FM", "Delete API called successfully");
-        } catch (error) {
-          err("FM", "Delete API Exception: " + error);
-        }
-        
-        // Даем VFS и контроллеру памяти время на обработку FAT таблицы
-        setTimeout(() => {
-          this.loadDir(this.fmCurrentDir);
-        }, 500);
-
-      }, 50);
+      // 3. Вызов изолированной утилиты удаления
+      await safeDeleteFile(uriToDelete);
+      
+      // 4. Обновляем директорию
+      log("FM", "Safe delete finished, reloading directory");
+      this.loadDir(this.fmCurrentDir);
     },
 
     cancelFileDelete() {

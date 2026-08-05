@@ -107,7 +107,7 @@
   import pkg from "@system.package"
   import launch from "@system.launch"
   import file from "@system.file"
-  import { log, err } from "../utils.js"
+  import { log, err, safeDeleteFile } from "../utils.js"
   
   export default {
     data: {
@@ -141,7 +141,6 @@
 
       result.sort((a, b) => a.name.toUpperCase().localeCompare(b.name.toUpperCase()));
       this.apps = result;
-      log("MAIN", `Loaded ${this.apps.length} 3rd-party apps`);
     },
 
     openMain() { this.currentView = 'main'; this.loadApps(); },
@@ -179,10 +178,9 @@
         const config = { src: targetUri, force: true, verify: false };
         await pkg.install(config);
 
-        setTimeout(() => {
-          try { file.delete({ uri: targetUri }); } catch(e){}
-          this.currentView = 'post_install_confirm'; 
-        }, 1000);
+        // Использование безопасного удаления для временного файла песочницы
+        await safeDeleteFile(targetUri);
+        this.currentView = 'post_install_confirm'; 
 
       } catch (error) {
         err("MAIN", "Install exception: " + error);
@@ -190,13 +188,11 @@
       }
     },
 
-    confirmDeletePkg() {
+    async confirmDeletePkg() {
       log("MAIN", `Auto-cleanup: ${this.lastInstalledUri}`);
-      setTimeout(() => {
-        try { file.delete({ uri: this.lastInstalledUri }); } catch(e) {}
-        this.lastInstalledUri = null;
-        this.openMain();
-      }, 50);
+      await safeDeleteFile(this.lastInstalledUri);
+      this.lastInstalledUri = null;
+      this.openMain();
     },
 
     skipDeletePkg() {

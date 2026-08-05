@@ -9,7 +9,7 @@
       <div class="info-row"><p class="info-label">Environment:</p><p class="info-value">{{envType}}</p></div>
       <div class="info-row"><p class="info-label">Screen:</p><p class="info-value">{{sysShape}}</p></div>
       <div class="info-row"><p class="info-label">Resolution:</p><p class="info-value">{{sysRes}}</p></div>
-      <div class="info-row"><p class="info-label">Apps Installed:</p><p class="info-value">{{displayAppCount}}</p></div>
+      <div class="info-row"><p class="info-label">Apps Installed:</p><p class="info-value">{{count}}</p></div>
       <div class="info-row"><p class="info-label">Flash Storage:</p><p class="info-value">{{storageInfo}}</p></div>
       <div class="info-row"><p class="info-label">RAM Profile:</p><p class="info-value">{{ramInfo}}</p></div>
     </div>
@@ -21,9 +21,8 @@
   import { log, err } from "../utils.js"
   
   export default {
-    props: ['count'],
+    props: ['count'], // Строгое имя без дефисов и верблюжьего регистра
     data: {
-      displayAppCount: 0,
       storageInfo: "Loading...",
       ramInfo: "N/A",
       sysModel: "Loading...",
@@ -33,8 +32,7 @@
     },
 
     onInit() {
-      this.displayAppCount = this.count || 0;
-      log("SYSINFO", `Component initialized. Apps: ${this.displayAppCount}`);
+      log("SYSINFO", `Component initialized. Apps passed: ${this.count}`);
       this.loadSystemInfo();
     },
 
@@ -82,7 +80,7 @@
           const totalBytes = extractBytes(totalRes);
           const toMB = (b) => (isNaN(b) || b === 0) ? "?" : (b / (1024 * 1024)).toFixed(1) + " MB";
 
-          if (availBytes > 0 && totalBytes > 0) this.storageInfo = `${toMB(availBytes)} / ${toMB(totalBytes)}`;
+          if (availBytes > 0 && totalBytes > 0) this.storageInfo = `${toMB(availBytes)} /${toMB(totalBytes)}`;
           else if (availBytes > 0) this.storageInfo = `Free ${toMB(availBytes)}`;
         }
       } catch (e) {
