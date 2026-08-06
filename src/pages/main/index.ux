@@ -1,0 +1,135 @@
+<template>
+  <div class="app-window">
+    <scroll class="page-root">
+      <div class="mode-wrapper">
+        <div class="system-item menu-btn-item" on:click="openMenu">
+          <div class="icon-placeholder system-icon"></div>
+          <p class="name">Menu</p>
+        </div>
+
+        <div class="item" for="app in apps">
+          <div class="launch-zone" on:click="launchApp(app.id)">
+            <image class="icon" src="{{app.icon}}" if="app.icon" />
+            <div class="icon-placeholder" else></div>
+            <p class="name">{{app.name}}</p>
+          </div>
+        </div>
+      </div>
+    </scroll>
+  </div>
+</template>
+
+<script>
+  import pkg from "@system.package"
+  import launch from "@system.launch"
+  import router from "@system.router"
+  import { log, err } from "../../utils.js"
+
+  export default {
+    private: {
+      // Список сторонних приложений, загружаемых из VFS
+      apps: []
+    },
+
+    /**
+     * Первичная инициализация страницы при первом монтировании в память.
+     */
+    onInit() {
+      log("MAIN_PAGE", "Page lifecycle: onInit executed");
+    },
+
+    /**
+     * Коллбек жизненного цикла: вызывается при каждом появлении страницы на экране.
+     * Гарантирует актуализацию списка приложений при возврате со страницы удаления/установки via router.back().
+     */
+    onShow() {
+      log("MAIN_PAGE", "Page lifecycle: onShow executed -> refreshing app list");
+      this.loadApps();
+    },
+
+    /**
+     * Коллбек скрытия страницы перед переходом на другой экран стека роутера.
+     */
+    onHide() {
+      log("MAIN_PAGE", "Page lifecycle: onHide executed");
+    },
+
+    /**
+     * Коллбек полного уничтожения инстанса страницы из памяти MCU.
+     */
+    onDestroy() {
+      log("MAIN_PAGE", "Page lifecycle: onDestroy executed");
+    },
+
+    /**
+     * Загрузка и фильтрация списка установленных пакетов.
+     * Исключает системные идентификаторы и фреймворк-эмулятор.
+     */
+    loadApps() {
+      try {
+        const appIds = pkg.list("app");
+        let result = [];
+
+        for (let id of appIds) {
+          // Маскировка и фильтрация служебных имен
+          if (id === "com.xfaith.woodenfish" || id === "emulator.launcher" || id.startsWith("emulator.")) continue;
+          
+          const manifest = pkg.getInfo(id);
+          if (manifest) {
+            result.push({
+              id: id,
+              name: manifest.name || "Unknown",
+              icon: manifest.icon ? "pkg://" + id + manifest.icon : null
+            });
+          }
+        }
+
+        // Алфавитная сортировка для корректного отображения в Flexbox
+        result.sort((a, b) => a.name.toUpperCase().localeCompare(b.name.toUpperCase()));
+        this.apps = result;
+      } catch (e) {
+        err("MAIN_PAGE", "Failed to scan packages: " + e);
+      }
+    },
+
+    /**
+     * Переход в системное меню через системный стек роутера.
+     */
+    openMenu() {
+      log("MAIN_PAGE", "Router push -> pages/menu");
+      router.push({
+        uri: "pages/menu"
+      });
+    },
+
+    /**
+     * Запуск стороннего приложения по его системному Package ID.
+     * @param {string} id - Идентификатор пакета (например, "com.example.app")
+     */
+    launchApp(id) {
+      log("MAIN_PAGE", `Launching package: ${id}`);
+      try {
+        launch.launch(id);
+      } catch (e) {
+        err("MAIN_PAGE", `Failed to launch ${id}: ` + e);
+      }
+    }
+  }
+</script>
+
+<style>
+  .app-window { display: flex; flex-direction: column; width: 100%; height: 100%; background-color: #000000; }
+  .page-root { display: flex; flex-direction: column; align-items: center; width: 100%; flex: 1; }
+  .mode-wrapper { display: flex; flex-direction: column; width: 100%; padding: 7px 0; }
+  /* Компенсация слепых зон для круглых дисплеев */
+  @media screen and (shape: circle) { .mode-wrapper { padding: 50px 0; } }
+  .item, .system-item { display: flex; flex-direction: row; align-items: center; justify-content: space-between; width: 100%; height: 73px; padding: 5px 16px; border-bottom: 1px solid #1a1a1a; }
+  .system-item { background-color: #121224; justify-content: flex-start; }
+  .menu-btn-item { background-color: #0d2b45; }
+  .launch-zone { display: flex; align-items: center; flex: 1; }
+  .icon, .icon-placeholder { width: 51px; height: 51px; margin-right: 16px; }
+  .icon { object-fit: contain; }
+  .icon-placeholder { background-color: #262626; border-radius: 13px; }
+  .system-icon { background-color: #16425b; }
+  .name { color: #FFFFFF; font-size: 27px; text-overflow: ellipsis; }
+</style>

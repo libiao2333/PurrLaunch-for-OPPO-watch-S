@@ -1,0 +1,144 @@
+<import name="msg-box" src="../../components/msg-box.ux"></import>
+
+<template>
+  <div class="app-window">
+    <msg-box if="showConfirm"
+             flex-one="true"
+             title="Uninstall App?"
+             subtitle="{{targetApp ? targetApp.name : ''}}"
+             icon-type="warning"
+             cancel-text="Cancel"
+             confirm-text="Uninstall"
+             confirm-type="danger"
+             on:cancel="cancelUninstall"
+             on:confirm="executeUninstall"></msg-box>
+
+    <scroll class="page-root" else>
+      <div class="mode-wrapper">
+        <div class="empty-hint" if="apps.length === 0">
+          <p class="hint-text">No 3rd-party apps</p>
+        </div>
+        <div class="item" for="app in apps">
+          <div class="launch-zone">
+            <image class="icon" src="{{app.icon}}" if="app.icon" />
+            <div class="icon-placeholder" else></div>
+            <p class="name">{{app.name}}</p>
+          </div>
+          <div class="action-zone delete-btn" on:click="uninstallApp(app)">
+            <p class="action-text delete-text">DEL</p>
+          </div>
+        </div>
+      </div>
+    </scroll>
+  </div>
+</template>
+
+<script>
+  import pkg from "@system.package"
+  import { log, err } from "../../utils.js"
+
+  export default {
+    private: {
+      apps: [],
+      targetApp: null,
+      showConfirm: false
+    },
+
+    /**
+     * Первичная инициализация экрана управления пакетами.
+     */
+    onInit() {
+      log("UNINSTALL_PAGE", "Page lifecycle: onInit executed");
+      this.loadApps();
+    },
+
+    /**
+     * Обработка аппаратного возврата в режиме диалога подтверждения.
+     */
+    onBackPress() {
+      if (this.showConfirm) {
+        this.cancelUninstall();
+        return true; 
+      }
+      return false; 
+    },
+
+    /**
+     * Погрузка установленных сторонних пакетов.
+     */
+    loadApps() {
+      try {
+        const appIds = pkg.list("app");
+        let result = [];
+
+        for (let id of appIds) {
+          if (id === "com.xfaith.woodenfish" || id === "emulator.launcher" || id.startsWith("emulator.")) continue;
+          
+          const manifest = pkg.getInfo(id);
+          if (manifest) {
+            result.push({
+              id: id,
+              name: manifest.name || "Unknown",
+              icon: manifest.icon ? "pkg://" + id + manifest.icon : null
+            });
+          }
+        }
+
+        result.sort((a, b) => a.name.toUpperCase().localeCompare(b.name.toUpperCase()));
+        this.apps = result;
+      } catch (e) {
+        err("UNINSTALL_PAGE", "Failed to load apps: " + e);
+      }
+    },
+
+    uninstallApp(app) {
+      this.targetApp = app;
+      this.showConfirm = true;
+    },
+
+    cancelUninstall() {
+      this.targetApp = null;
+      this.showConfirm = false;
+    },
+
+    /**
+     * Деинсталляция пакета из системы со сбросом ссылок и последующим обновлением UI-списка.
+     */
+    async executeUninstall() {
+      if (!this.targetApp) return;
+      const id = this.targetApp.id;
+      this.showConfirm = false;
+      this.targetApp = null;
+
+      log("UNINSTALL_PAGE", `Uninstalling package: ${id}`);
+      try {
+        await pkg.remove({ package: id, id: id, app: id, pkg: id });
+      } catch (error) {
+        err("UNINSTALL_PAGE", "Uninstall error: " + error);
+      }
+
+      setTimeout(() => {
+        this.loadApps();
+      }, 1000);
+    }
+  }
+</script>
+
+<style>
+  .app-window { display: flex; flex-direction: column; width: 100%; height: 100%; background-color: #000000; }
+  .page-root { display: flex; flex-direction: column; align-items: center; width: 100%; flex: 1; }
+  .mode-wrapper { display: flex; flex-direction: column; width: 100%; padding: 7px 0; }
+  @media screen and (shape: circle) { .mode-wrapper { padding: 50px 0; } }
+  .item { display: flex; flex-direction: row; align-items: center; justify-content: space-between; width: 100%; height: 73px; padding: 5px 16px; border-bottom: 1px solid #1a1a1a; }
+  .launch-zone { display: flex; align-items: center; flex: 1; }
+  .action-zone { display: flex; align-items: center; justify-content: center; width: 77px; height: 51px; border-radius: 8px; }
+  .delete-btn { background-color: #4a0000; }
+  .action-text { font-size: 20px; font-weight: bold; color: #ffffff; }
+  .delete-text { color: #ff5555; }
+  .icon, .icon-placeholder { width: 51px; height: 51px; margin-right: 16px; }
+  .icon { object-fit: contain; }
+  .icon-placeholder { background-color: #262626; border-radius: 13px; }
+  .name { color: #FFFFFF; font-size: 27px; text-overflow: ellipsis; }
+  .empty-hint { display: flex; justify-content: center; align-items: center; height: 106px; width: 100%; }
+  .hint-text { color: #666668; font-size: 24px; }
+</style>

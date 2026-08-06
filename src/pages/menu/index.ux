@@ -1,0 +1,81 @@
+<template>
+  <div class="app-window">
+    <scroll class="page-root">
+      <div class="mode-wrapper">
+        <div class="system-item action-menu-item" on:click="openSysInfo">
+          <div class="icon-placeholder system-icon info-icon"></div>
+          <p class="name">System Info</p>
+        </div>
+
+        <div class="system-item action-menu-item" on:click="openFileManager">
+          <div class="icon-placeholder system-icon text-icon"></div>
+          <p class="name">File Manager</p>
+        </div>
+
+        <div class="system-item action-menu-item" on:click="openUninstall">
+          <div class="icon-placeholder system-icon danger-icon"></div>
+          <p class="name">Manage / Delete Apps</p>
+        </div>
+      </div>
+    </scroll>
+  </div>
+</template>
+
+<script>
+  import router from "@system.router"
+  import { log } from "../../utils.js"
+
+  export default {
+    /**
+     * Инициализация компонента меню.
+     */
+    onInit() {
+      log("MENU_PAGE", "Page lifecycle: onInit executed");
+    },
+
+    /**
+     * Коллбек показа экрана меню.
+     */
+    onShow() {
+      log("MENU_PAGE", "Page lifecycle: onShow executed");
+    },
+
+    /**
+     * Переход на страницу информации о системе.
+     */
+    openSysInfo() {
+      log("MENU_PAGE", "Router push -> pages/sysinfo");
+      router.push({ uri: "pages/sysinfo" });
+    },
+
+    /**
+     * Переход на страницу файлового менеджера.
+     */
+    openFileManager() {
+      log("MENU_PAGE", "Router push -> pages/filemanager");
+      router.push({ uri: "pages/filemanager" });
+    },
+
+    /**
+     * Переход на страницу удаления приложений.
+     */
+    openUninstall() {
+      log("MENU_PAGE", "Router push -> pages/uninstall");
+      router.push({ uri: "pages/uninstall" });
+    }
+  }
+</script>
+
+<style>
+  .app-window { display: flex; flex-direction: column; width: 100%; height: 100%; background-color: #000000; }
+  .page-root { display: flex; flex-direction: column; align-items: center; width: 100%; flex: 1; }
+  .mode-wrapper { display: flex; flex-direction: column; width: 100%; padding: 7px 0; }
+  @media screen and (shape: circle) { .mode-wrapper { padding: 50px 0; } }
+  .system-item { display: flex; flex-direction: row; align-items: center; width: 100%; height: 73px; padding: 5px 16px; border-bottom: 1px solid #1a1a1a; background-color: #121224; justify-content: flex-start; }
+  .icon-placeholder { width: 51px; height: 51px; margin-right: 16px; border-radius: 13px; }
+  .system-icon { background-color: #16425b; }
+  .info-icon { background-color: #16425b; }
+  .text-icon { background-color: #1d3557; }
+  .danger-icon { background-color: #5c1313; }
+  .name { color: #FFFFFF; font-size: 27px; text-overflow: ellipsis; }
+</style>
