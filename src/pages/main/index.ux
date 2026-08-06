@@ -26,8 +26,8 @@
   import { log, err } from "../../utils.js"
 
   export default {
-    private: {
-      // Список сторонних приложений, загружаемых из VFS
+    // Используем data вместо private для гарантированной инициализации реактивности
+    data: {
       apps: []
     },
 
@@ -36,6 +36,8 @@
      */
     onInit() {
       log("MAIN_PAGE", "Page lifecycle: onInit executed");
+      // КРИТИЧНО: Загружаем список до того, как C++ движок отрендерит первый кадр
+      this.loadApps(); 
     },
 
     /**
@@ -97,9 +99,13 @@
      */
     openMenu() {
       log("MAIN_PAGE", "Router push -> pages/menu");
-      router.push({
-        uri: "pages/menu"
-      });
+      try {
+        router.push({
+          uri: "pages/menu"
+        });
+      } catch (e) {
+        err("MAIN_PAGE", "Router push error: " + e);
+      }
     },
 
     /**
