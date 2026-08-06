@@ -127,8 +127,9 @@
     openUninstallMode() { this.currentView = 'uninstall'; this.loadApps(); },
 
     handleInstallEvent(e) {
-      if (e && e.detail && e.detail.uri) {
-        this.installPkg(e.detail.uri);
+      const uri = (e && e.detail && e.detail.uri) || (e && e.uri);
+      if (uri) {
+        this.installPkg(uri);
       }
     },
 
