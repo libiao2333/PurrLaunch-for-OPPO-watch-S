@@ -22,7 +22,7 @@
           <div class="launch-zone">
             <image class="icon" src="{{app.icon}}" if="app.icon" />
             <div class="icon-placeholder" else></div>
-            <p class="name">{{app.name}}</p>
+            <p class="name" lines="1">{{app.name}}</p>
           </div>
           <div class="action-zone delete-btn" on:click="uninstallApp(app)">
             <p class="action-text delete-text">DEL</p>
@@ -137,7 +137,7 @@
   .icon, .icon-placeholder { width: 102px; height: 102px; margin-right: 32px; }
   .icon { object-fit: contain; }
   .icon-placeholder { background-color: #262626; border-radius: 26px; }
-  .name { color: #FFFFFF; font-size: 54px; text-overflow: ellipsis; }
+  .name { color: #FFFFFF; font-size: 27px; text-overflow: ellipsis; }
   .empty-hint { display: flex; justify-content: center; align-items: center; height: 212px; width: 100%; }
   .hint-text { color: #666668; font-size: 48px; }
   @media screen and (shape: rect) { .mode-wrapper { padding: 14px 0; } .item { padding: 10px 32px; } }
