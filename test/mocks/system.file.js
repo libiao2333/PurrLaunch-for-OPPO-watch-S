@@ -1,0 +1,4 @@
+export default {
+    remove: () => {},
+    readText: () => {}
+};
