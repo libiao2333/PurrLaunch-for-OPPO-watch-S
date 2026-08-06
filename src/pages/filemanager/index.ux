@@ -249,7 +249,7 @@
   .file-icon { background-color: #454545; }
   .pkg-icon { background-color: #004a11; }
   .text-icon { background-color: #1d3557; }
-  .name { color: #FFFFFF; font-size: 27px; text-overflow: ellipsis; }
+  .name { color: #FFFFFF; font-size: 54px; text-overflow: ellipsis; }
   .empty-hint { display: flex; justify-content: center; align-items: center; height: 212px; width: 100%; }
   .hint-text { color: #666668; font-size: 48px; }
   @media screen and (shape: rect) { .sub-wrapper { padding: 14px 0; } .item { padding: 10px 32px; } }
