@@ -20,7 +20,7 @@
 <script>
   import device from "@system.device"
   import pkg from "@system.package"
-  import { log, err } from "../../utils.js"
+  import { log, err, getDeviceInfo } from "../../utils.js"
 
   export default {
     private: {
@@ -62,26 +62,12 @@
         err("SYSINFO_PAGE", "Device static properties read error: " + e);
       }
 
-      try {
-        if (device && typeof device.getInfo === 'function') {
-          device.getInfo({
-            success: (info) => {
-              const product = (info.product || '').toLowerCase();
-              const deviceName = (info.deviceName || info.model || '').toLowerCase();
-              if (product === 'emulator' || deviceName === 'emulator') {
-                this.envType = "PC Emulator";
-                this.sysModel = "Emulator (" + (info.model || "Generic") + ")";
-              } else {
-                this.sysModel = info.model || info.deviceName || info.brand || "DT Watch";
-                this.envType = "Hardware Watch";
-              }
-            },
-            fail: (data, code) => { err("SYSINFO_PAGE", `getInfo failed: ${code}`); }
-          });
+      getDeviceInfo(device).then((deviceInfo) => {
+        if (deviceInfo.envType !== "Unknown") {
+          this.envType = deviceInfo.envType;
+          this.sysModel = deviceInfo.sysModel;
         }
-      } catch (e) {
-        err("SYSINFO_PAGE", "getInfo exception: " + e);
-      }
+      });
 
       try {
         if (device && typeof device.getAvailableStorage === 'function') {

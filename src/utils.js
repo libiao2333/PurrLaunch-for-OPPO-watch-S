@@ -13,6 +13,53 @@ export function err(tag, message) {
 }
 
 /**
+ * Получение информации об устройстве.
+ */
+export function getDeviceInfo(device) {
+    return new Promise((resolve) => {
+        try {
+            if (device && typeof device.getInfo === 'function') {
+                device.getInfo({
+                    success: (info) => {
+                        const product = (info.product || '').toLowerCase();
+                        const deviceName = (info.deviceName || info.model || '').toLowerCase();
+                        if (product === 'emulator' || deviceName === 'emulator') {
+                            resolve({
+                                envType: "PC Emulator",
+                                sysModel: "Emulator (" + (info.model || "Generic") + ")"
+                            });
+                        } else {
+                            resolve({
+                                sysModel: info.model || info.deviceName || info.brand || "DT Watch",
+                                envType: "Hardware Watch"
+                            });
+                        }
+                    },
+                    fail: (data, code) => {
+                        err("UTILS", `getInfo failed: ${code}`);
+                        resolve({
+                            envType: "Unknown",
+                            sysModel: "Unknown"
+                        });
+                    }
+                });
+            } else {
+                resolve({
+                    envType: "Unknown",
+                    sysModel: "Unknown"
+                });
+            }
+        } catch (e) {
+            err("UTILS", "getInfo exception: " + e);
+            resolve({
+                envType: "Unknown",
+                sysModel: "Unknown"
+            });
+        }
+    });
+}
+
+/**
  * Безопасное удаление файла.
  * Выполнение изолировано от реактивного контекста UI-потока.
  */
