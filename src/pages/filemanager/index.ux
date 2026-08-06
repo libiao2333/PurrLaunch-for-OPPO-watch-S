@@ -73,6 +73,9 @@
   import router from "@system.router"
   import { log, err, safeDeleteFile } from "../../utils.js"
 
+  const textExtRegex = /\.(txt|log|md|xml|json|ux|js|css)$/i;
+  const pkgExtRegex = /\.pkg$/i;
+
   export default {
     // Возвращаем data {} для гарантии инициализации свойств ДО onInit
     data: {
@@ -124,9 +127,6 @@
         const list = await file.list({ uri: dir });
         let fNames = Array.isArray(list) ? list : (list && list.fileList ? list.fileList : []);
         
-        const textExtRegex = /\.(txt|log|md|xml|json|ux|js|css)$/i;
-        const pkgExtRegex = /\.pkg$/i;
-
         let parsedFiles = fNames.map(name => ({
           name: name,
           uri: dir + name,
