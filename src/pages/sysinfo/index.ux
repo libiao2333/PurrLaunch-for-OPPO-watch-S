@@ -23,7 +23,8 @@
   import { log, err, getDeviceInfo } from "../../utils.js"
 
   export default {
-    private: {
+    // ЗАМЕНА: private -> data для сохранения реактивности при асинхронных обновлениях
+    data: {
       appCount: 0,
       storageInfo: "Loading...",
       ramInfo: "N/A",
@@ -62,12 +63,20 @@
         err("SYSINFO_PAGE", "Device static properties read error: " + e);
       }
 
-      getDeviceInfo(device).then((deviceInfo) => {
+      // ИСПРАВЛЕНИЕ: Используем await вместо .then() для сохранения контекста this
+      try {
+        const deviceInfo = await getDeviceInfo(device);
         if (deviceInfo.envType !== "Unknown") {
           this.envType = deviceInfo.envType;
           this.sysModel = deviceInfo.sysModel;
+        } else {
+          this.envType = "Detection Failed";
+          this.sysModel = "Unknown Device";
         }
-      });
+      } catch (e) {
+        err("SYSINFO_PAGE", "Async getDeviceInfo failed: " + e);
+        this.envType = "Error";
+      }
 
       try {
         if (device && typeof device.getAvailableStorage === 'function') {
@@ -100,5 +109,4 @@
   .info-value { color: #43a047; font-size: 42px; font-weight: bold; text-align: right; }
   @media screen and (shape: rect) { .mode-wrapper { padding: 14px 0; } .info-container { margin: 26px 0; } }
   @media screen and (shape: circle) { .mode-wrapper { padding: 100px 0; } .info-container { margin: 50px 0; } }
-
 </style>

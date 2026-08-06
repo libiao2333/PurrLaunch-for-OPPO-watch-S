@@ -24,7 +24,7 @@
             <div class="icon-placeholder" else></div>
             <p class="name">{{app.name}}</p>
           </div>
-          <div class="action-zone delete-btn" on:click="uninstallApp(app)">
+          <div class="action-zone delete-btn" on:click="uninstallApp(app.id)">
             <p class="action-text delete-text">DEL</p>
           </div>
         </div>
@@ -38,7 +38,8 @@
   import { log, err } from "../../utils.js"
 
   export default {
-    private: {
+    // Используем data для обеспечения строгой реактивности UI
+    data: {
       apps: [],
       targetApp: null,
       showConfirm: false
@@ -91,9 +92,22 @@
       }
     },
 
-    uninstallApp(app) {
-      this.targetApp = app;
-      this.showConfirm = true;
+    /**
+     * Вызов диалога удаления по строковому ID
+     * @param {string} appId - Идентификатор пакета
+     */
+    uninstallApp(appId) {
+      if (!appId || typeof appId !== 'string') {
+        err("UNINSTALL_PAGE", "Invalid ID passed to uninstallApp");
+        return;
+      }
+      
+      const app = this.apps.find(a => a.id === appId);
+      if (app) {
+        log("UNINSTALL_PAGE", `Prompting uninstall for: ${appId}`);
+        this.targetApp = app;
+        this.showConfirm = true;
+      }
     },
 
     cancelUninstall() {
@@ -107,16 +121,21 @@
     async executeUninstall() {
       if (!this.targetApp) return;
       const id = this.targetApp.id;
+      
+      // Сбрасываем UI до начала асинхронной операции для мгновенного отклика
       this.showConfirm = false;
       this.targetApp = null;
 
       log("UNINSTALL_PAGE", `Uninstalling package: ${id}`);
       try {
         await pkg.remove({ package: id, id: id, app: id, pkg: id });
+        log("UNINSTALL_PAGE", `Uninstall API returned success for: ${id}`);
       } catch (error) {
-        err("UNINSTALL_PAGE", "Uninstall error: " + error);
+        const msg = typeof error === 'object' ? JSON.stringify(error) : error;
+        err("UNINSTALL_PAGE", "Uninstall error: " + msg);
       }
 
+      // Даем время демону пакетов ОС обновить FAT и внутренние реестры
       setTimeout(() => {
         this.loadApps();
       }, 1000);
@@ -142,5 +161,4 @@
   .hint-text { color: #666668; font-size: 48px; }
   @media screen and (shape: rect) { .mode-wrapper { padding: 14px 0; } .item { padding: 10px 32px; } }
   @media screen and (shape: circle) { .mode-wrapper { padding: 100px 0; } .item { padding: 10px 60px; } }
-
 </style>
