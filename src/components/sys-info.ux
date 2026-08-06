@@ -18,7 +18,7 @@
 
 <script>
   import device from "@system.device"
-  import { log, err } from "../utils.js"
+  import { log, err, getDeviceInfo } from "../utils.js"
   
   export default {
     public: {
@@ -55,23 +55,18 @@
         }
       } catch (e) { err("SYSINFO", "Props read error: " + e); }
 
-      try {
-        if (device && typeof device.getInfo === 'function') {
-          device.getInfo({
-            success: (info) => {
-              const product = (info.product || '').toLowerCase();
-              const deviceName = (info.deviceName || info.model || '').toLowerCase();
-              if (product === 'emulator' || deviceName === 'emulator') {
-                this.envType = "PC Emulator";
-                this.sysModel = "Emulator (" + (info.model || "Generic") + ")";
-              } else {
-                this.sysModel = info.model || info.deviceName || info.brand || "DT Watch";
-              }
-            },
-            fail: (data, code) => { err("SYSINFO", `getInfo fail: ${code}`); }
-          });
+      getDeviceInfo(device).then((deviceInfo) => {
+        if (deviceInfo.envType !== "Unknown") {
+          // original logic in sys-info component only set sysModel on else branch
+          // but didn't set envType, so we should keep the same behavior
+          if (deviceInfo.envType === "Hardware Watch") {
+             this.sysModel = deviceInfo.sysModel;
+          } else {
+             this.envType = deviceInfo.envType;
+             this.sysModel = deviceInfo.sysModel;
+          }
         }
-      } catch (e) { err("SYSINFO", "getInfo exception: " + e); }
+      });
 
       try {
         if (device && typeof device.getAvailableStorage === 'function') {
