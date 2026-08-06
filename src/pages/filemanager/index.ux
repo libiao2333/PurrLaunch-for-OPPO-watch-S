@@ -73,7 +73,7 @@
   import router from "@system.router"
   import { log, err, safeDeleteFile } from "../../utils.js"
 
-  const textExtRegex = /\.(txt|log|md|xml|json|ux|js|css)$/i;
+  const textExtRegex = /\.(txt|log|gpx|md|xml|json|ux|js|css)$/i;
   const pkgExtRegex = /\.pkg$/i;
 
   export default {
