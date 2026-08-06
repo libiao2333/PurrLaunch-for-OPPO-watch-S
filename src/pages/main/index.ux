@@ -126,16 +126,18 @@
 <style>
   .app-window { display: flex; flex-direction: column; width: 100%; height: 100%; background-color: #000000; }
   .page-root { display: flex; flex-direction: column; align-items: center; width: 100%; flex: 1; }
-  .mode-wrapper { display: flex; flex-direction: column; width: 100%; padding: 7px 0; }
+  .mode-wrapper { display: flex; flex-direction: column; width: 100%;  }
   /* Компенсация слепых зон для круглых дисплеев */
-  @media screen and (shape: circle) { .mode-wrapper { padding: 50px 0; } }
-  .item, .system-item { display: flex; flex-direction: row; align-items: center; justify-content: space-between; width: 100%; height: 73px; padding: 5px 16px; border-bottom: 1px solid #1a1a1a; }
+  .item, .system-item { display: flex; flex-direction: row; align-items: center; justify-content: space-between; width: 100%; height: 146px;  border-bottom: 2px solid #1a1a1a; }
   .system-item { background-color: #121224; justify-content: flex-start; }
   .menu-btn-item { background-color: #0d2b45; }
   .launch-zone { display: flex; align-items: center; flex: 1; }
-  .icon, .icon-placeholder { width: 51px; height: 51px; margin-right: 16px; }
+  .icon, .icon-placeholder { width: 102px; height: 102px; margin-right: 32px; }
   .icon { object-fit: contain; }
-  .icon-placeholder { background-color: #262626; border-radius: 13px; }
+  .icon-placeholder { background-color: #262626; border-radius: 26px; }
   .system-icon { background-color: #16425b; }
-  .name { color: #FFFFFF; font-size: 27px; text-overflow: ellipsis; }
+  .name { color: #FFFFFF; font-size: 54px; text-overflow: ellipsis; }
+  @media screen and (shape: rect) { .mode-wrapper { padding: 14px 0; } .item, .system-item { padding: 10px 32px; } .system-item { padding: 10px 32px; } }
+  @media screen and (shape: circle) { .mode-wrapper { padding: 100px 0; } .item, .system-item { padding: 10px 60px; } .system-item { padding: 10px 60px; } }
+
 </style>

@@ -233,24 +233,26 @@
 <style>
   .app-window { display: flex; flex-direction: column; width: 100%; height: 100%; background-color: #000000; }
   .page-root { display: flex; flex-direction: column; align-items: center; width: 100%; flex: 1; }
-  .sub-wrapper { display: flex; flex-direction: column; width: 100%; padding: 7px 0; }
-  @media screen and (shape: circle) { .sub-wrapper { padding: 50px 0; } }
-  .tab-row { display: flex; flex-direction: row; width: 96%; align-self: center; justify-content: space-around; background-color: #1a1a1a; border-radius: 11px; margin: 11px 0; padding: 5px; }
-  .tab-btn { display: flex; flex: 1; justify-content: center; align-items: center; height: 53px; border-radius: 8px; }
+  .sub-wrapper { display: flex; flex-direction: column; width: 100%;  }
+  .tab-row { display: flex; flex-direction: row; width: 96%; align-self: center; justify-content: space-around; background-color: #1a1a1a; border-radius: 22px; margin: 22px 0; padding: 10px; }
+  .tab-btn { display: flex; flex: 1; justify-content: center; align-items: center; height: 106px; border-radius: 16px; }
   .tab-active { background-color: #0f3460; }
-  .tab-text { color: #ffffff; font-size: 21px; font-weight: bold; }
-  .item { display: flex; flex-direction: row; align-items: center; justify-content: space-between; width: 100%; height: 73px; padding: 5px 16px; border-bottom: 1px solid #1a1a1a; }
+  .tab-text { color: #ffffff; font-size: 42px; font-weight: bold; }
+  .item { display: flex; flex-direction: row; align-items: center; justify-content: space-between; width: 100%; height: 146px;  border-bottom: 2px solid #1a1a1a; }
   .launch-zone { display: flex; align-items: center; flex: 1; }
-  .action-zone { display: flex; align-items: center; justify-content: center; width: 77px; height: 51px; border-radius: 8px; }
+  .action-zone { display: flex; align-items: center; justify-content: center; width: 154px; height: 102px; border-radius: 16px; }
   .delete-btn { background-color: #4a0000; }
-  .action-text { font-size: 20px; font-weight: bold; color: #ffffff; }
+  .action-text { font-size: 40px; font-weight: bold; color: #ffffff; }
   .delete-text { color: #ff5555; }
-  .icon-placeholder { width: 51px; height: 51px; margin-right: 16px; border-radius: 13px; }
+  .icon-placeholder { width: 102px; height: 102px; margin-right: 32px; border-radius: 26px; }
   .system-icon { background-color: #16425b; }
   .file-icon { background-color: #454545; }
   .pkg-icon { background-color: #004a11; }
   .text-icon { background-color: #1d3557; }
-  .name { color: #FFFFFF; font-size: 27px; text-overflow: ellipsis; }
-  .empty-hint { display: flex; justify-content: center; align-items: center; height: 106px; width: 100%; }
-  .hint-text { color: #666668; font-size: 24px; }
+  .name { color: #FFFFFF; font-size: 54px; text-overflow: ellipsis; }
+  .empty-hint { display: flex; justify-content: center; align-items: center; height: 212px; width: 100%; }
+  .hint-text { color: #666668; font-size: 48px; }
+  @media screen and (shape: rect) { .sub-wrapper { padding: 14px 0; } .item { padding: 10px 32px; } }
+  @media screen and (shape: circle) { .sub-wrapper { padding: 100px 0; } .item { padding: 10px 60px; } }
+
 </style>
