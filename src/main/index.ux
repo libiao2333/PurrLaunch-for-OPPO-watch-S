@@ -46,10 +46,6 @@
           <div class="icon-placeholder system-icon info-icon"></div>
           <p class="name">System Info</p>
         </div>
-        <div class="system-item action-menu-item" on:click="openInstallMode">
-          <div class="icon-placeholder system-icon"></div>
-          <p class="name">Install from USB</p>
-        </div>
         <div class="system-item action-menu-item" on:click="openFileManager">
           <div class="icon-placeholder system-icon text-icon"></div>
           <p class="name">File Manager</p>
@@ -61,25 +57,7 @@
       </div>
 
       <sys-info elif="currentView === 'sysinfo'" count="{{apps.length}}" on:back="openMenu"></sys-info>
-      <file-manager elif="currentView === 'file_manager'" on:back="openMenu"></file-manager>
-
-      <div class="mode-wrapper" elif="currentView === 'install'">
-        <div class="system-item back-item" on:click="openMenu">
-          <p class="name">&lt; Back to Menu</p>
-        </div>
-        <div class="empty-hint" if="installCandidates.length === 0">
-          <p class="hint-text">No .pkg files found</p>
-        </div>
-        <div class="item" for="file in installCandidates">
-          <div class="launch-zone">
-            <div class="icon-placeholder system-icon"></div>
-            <p class="name">{{file.name}}</p>
-          </div>
-          <div class="action-zone install-btn" on:click="installPkg(file.uri)">
-            <p class="action-text">ADD</p>
-          </div>
-        </div>
-      </div>
+      <file-manager elif="currentView === 'file_manager'" on:back="openMenu" on:install="handleInstallEvent"></file-manager>
 
       <div class="mode-wrapper" elif="currentView === 'uninstall'">
         <div class="system-item back-item" on:click="openMenu">
@@ -112,7 +90,6 @@
   export default {
     data: {
       apps: [],
-      installCandidates: [],
       currentView: 'main', 
       targetApp: null,
       lastInstalledUri: null
@@ -149,18 +126,10 @@
     openFileManager() { this.currentView = 'file_manager'; },
     openUninstallMode() { this.currentView = 'uninstall'; this.loadApps(); },
 
-    async openInstallMode() {
-      this.currentView = 'install';
-      this.installCandidates = [];
-      try {
-        const files = await file.list({ uri: "internal://mass/" });
-        let foundPkgs = [];
-        if (Array.isArray(files)) foundPkgs = files.filter(f => typeof f === 'string' && f.endsWith('.pkg'));
-        else if (files && Array.isArray(files.fileList)) foundPkgs = files.fileList.filter(f => typeof f === 'string' && f.endsWith('.pkg'));
-        
-        foundPkgs.sort(); 
-        this.installCandidates = foundPkgs.map(name => ({ name: name, uri: "internal://mass/" + name }));
-      } catch (error) { err("MAIN", "Scan Error: " + error); }
+    handleInstallEvent(e) {
+      if (e && e.detail && e.detail.uri) {
+        this.installPkg(e.detail.uri);
+      }
     },
 
     async installPkg(vfsUri) {

@@ -10,6 +10,16 @@
       </div>
     </div>
 
+    <div class="confirm-screen" elif="fmView === 'install_confirm'">
+      <div class="icon-placeholder system-icon info-icon"></div>
+      <p class="confirm-title">Install App?</p>
+      <p class="confirm-name">{{targetFile ? targetFile.name : ''}}</p>
+      <div class="confirm-buttons">
+        <div class="btn btn-cancel" on:click="cancelInstall"><p class="btn-text">Cancel</p></div>
+        <div class="btn btn-install" on:click="executeInstall"><p class="btn-text">Install</p></div>
+      </div>
+    </div>
+
     <div class="sub-wrapper" elif="fmView === 'text'">
       <div class="system-item back-item" on:click="goBack">
         <p class="name">&lt; Back to Files</p>
@@ -30,7 +40,7 @@
       </div>
       <div class="empty-hint" if="fmFiles.length === 0"><p class="hint-text">Folder is empty</p></div>
       <div class="item" for="f in fmFiles">
-        <div class="launch-zone" on:click="f.isText ? viewFile(f) : null">
+        <div class="launch-zone" on:click="f.isText ? viewFile(f) : (f.isPkg ? promptInstallPkg(f) : null)">
           <div class="icon-placeholder system-icon {{f.isText ? 'text-icon' : 'file-icon'}}"></div>
           <p class="name">{{f.name}}</p>
         </div>
@@ -68,8 +78,9 @@
         const list = await file.list({ uri: dir });
         let fNames = Array.isArray(list) ? list : (list && list.fileList ? list.fileList : []);
         const textExtRegex = /\.(txt|log|md|xml|json|ux|js|css)$/i;
+        const pkgExtRegex = /\.pkg$/i;
 
-        let parsedFiles = fNames.map(name => ({ name: name, uri: dir + name, isText: textExtRegex.test(name) }));
+        let parsedFiles = fNames.map(name => ({ name: name, uri: dir + name, isText: textExtRegex.test(name), isPkg: pkgExtRegex.test(name) }));
         parsedFiles.sort((a, b) => a.name.localeCompare(b.name));
         this.fmFiles = parsedFiles;
       } catch (error) { err("FM", "Scan Error: " + error); }
@@ -116,6 +127,25 @@
       this.fmView = 'list';
     },
 
+    promptInstallPkg(f) {
+      log("FM", `Prompt install: ${f.uri}`);
+      this.targetFile = f;
+      this.fmView = 'install_confirm';
+    },
+
+    cancelInstall() {
+      this.targetFile = null;
+      this.fmView = 'list';
+    },
+
+    executeInstall() {
+      if (!this.targetFile) return;
+      const uriToInstall = String(this.targetFile.uri);
+      this.targetFile = null;
+      this.fmView = 'list';
+      this.$emit('install', { uri: uriToInstall });
+    },
+
     goBack() {
       if (this.fmView !== 'list') this.fmView = 'list';
       else this.$emit('back');
@@ -131,10 +161,12 @@
   .warning-icon { background-color: #aa0000; margin-bottom: 20px; }
   .confirm-title { color: #ffffff; font-size: 29px; font-weight: bold; margin-bottom: 11px; text-align: center; }
   .confirm-name { color: #ffaa00; font-size: 24px; margin-bottom: 33px; text-align: center; text-overflow: ellipsis; }
+  .info-icon { background-color: #1b4d2e; margin-bottom: 20px; }
   .confirm-buttons { display: flex; width: 100%; flex-direction: row;}
   .btn { display: flex; justify-content: center; align-items: center; height: 64px; flex: 1; border-radius: 32px; margin: 0 8px; }
   .btn-cancel { background-color: #333333; }
   .btn-danger { background-color: #cc0000; }
+  .btn-install { background-color: #004a11; }
   .btn-text { color: #ffffff; font-size: 24px; font-weight: bold; }
   .tab-row { display: flex; flex-direction: row; width: 96%; align-self: center; justify-content: space-around; background-color: #1a1a1a; border-radius: 11px; margin: 11px 0; padding: 5px; }
   .tab-btn { display: flex; flex: 1; justify-content: center; align-items: center; height: 53px; border-radius: 8px; }
