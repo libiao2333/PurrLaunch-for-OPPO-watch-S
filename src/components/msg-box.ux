@@ -1,0 +1,52 @@
+<template>
+  <div class="confirm-screen {{flexOne ? 'flex-one' : 'fixed-height'}}">
+    <div class="icon-placeholder system-icon {{iconType === 'warning' ? 'warning-icon' : 'info-icon'}}"></div>
+    <p class="confirm-title">{{title}}</p>
+    <p class="confirm-name">{{subtitle}}</p>
+    <div class="confirm-buttons">
+      <div class="btn btn-cancel" on:click="handleCancel"><p class="btn-text">{{cancelText}}</p></div>
+      <div class="btn {{confirmType === 'install' ? 'btn-install' : 'btn-danger'}}" on:click="handleConfirm"><p class="btn-text">{{confirmText}}</p></div>
+    </div>
+  </div>
+</template>
+
+<script>
+  export default {
+    public: {
+      flexOne: { type: Boolean, default: false },
+      title: { type: String, default: '' },
+      subtitle: { type: String, default: '' },
+      iconType: { type: String, default: 'info' },
+      cancelText: { type: String, default: 'Cancel' },
+      confirmText: { type: String, default: 'Confirm' },
+      confirmType: { type: String, default: 'danger' }
+    },
+    handleCancel() {
+      this.$emit('cancel');
+    },
+    handleConfirm() {
+      this.$emit('confirm');
+    }
+  }
+</script>
+
+<style>
+  .confirm-screen { display: flex; flex-direction: column; justify-content: center; align-items: center; width: 100%; background-color: #111111; padding: 20px; }
+  .flex-one { flex: 1; }
+  .fixed-height { height: 350px; }
+
+  .warning-icon { background-color: #aa0000; margin-bottom: 20px; }
+  .info-icon { background-color: #1b4d2e; margin-bottom: 20px; }
+  .icon-placeholder { width: 51px; height: 51px; border-radius: 13px; }
+  .system-icon { background-color: #16425b; }
+
+  .confirm-title { color: #ffffff; font-size: 29px; font-weight: bold; margin-bottom: 11px; text-align: center; }
+  .confirm-name { color: #ffaa00; font-size: 24px; margin-bottom: 33px; text-align: center; text-overflow: ellipsis; }
+
+  .confirm-buttons { display: flex; width: 100%; flex-direction: row;}
+  .btn { display: flex; justify-content: center; align-items: center; height: 64px; flex: 1; border-radius: 32px; margin: 0 8px; }
+  .btn-cancel { background-color: #333333; }
+  .btn-danger { background-color: #cc0000; }
+  .btn-install { background-color: #004a11; }
+  .btn-text { color: #ffffff; font-size: 24px; font-weight: bold; }
+</style>
