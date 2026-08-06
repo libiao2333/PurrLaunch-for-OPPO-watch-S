@@ -127,18 +127,20 @@
 <style>
   .app-window { display: flex; flex-direction: column; width: 100%; height: 100%; background-color: #000000; }
   .page-root { display: flex; flex-direction: column; align-items: center; width: 100%; flex: 1; }
-  .mode-wrapper { display: flex; flex-direction: column; width: 100%; padding: 7px 0; }
-  @media screen and (shape: circle) { .mode-wrapper { padding: 50px 0; } }
-  .item { display: flex; flex-direction: row; align-items: center; justify-content: space-between; width: 100%; height: 73px; padding: 5px 16px; border-bottom: 1px solid #1a1a1a; }
+  .mode-wrapper { display: flex; flex-direction: column; width: 100%;  }
+  .item { display: flex; flex-direction: row; align-items: center; justify-content: space-between; width: 100%; height: 146px;  border-bottom: 2px solid #1a1a1a; }
   .launch-zone { display: flex; align-items: center; flex: 1; }
-  .action-zone { display: flex; align-items: center; justify-content: center; width: 77px; height: 51px; border-radius: 8px; }
+  .action-zone { display: flex; align-items: center; justify-content: center; width: 154px; height: 102px; border-radius: 16px; }
   .delete-btn { background-color: #4a0000; }
-  .action-text { font-size: 20px; font-weight: bold; color: #ffffff; }
+  .action-text { font-size: 40px; font-weight: bold; color: #ffffff; }
   .delete-text { color: #ff5555; }
-  .icon, .icon-placeholder { width: 51px; height: 51px; margin-right: 16px; }
+  .icon, .icon-placeholder { width: 102px; height: 102px; margin-right: 32px; }
   .icon { object-fit: contain; }
-  .icon-placeholder { background-color: #262626; border-radius: 13px; }
-  .name { color: #FFFFFF; font-size: 27px; text-overflow: ellipsis; }
-  .empty-hint { display: flex; justify-content: center; align-items: center; height: 106px; width: 100%; }
-  .hint-text { color: #666668; font-size: 24px; }
+  .icon-placeholder { background-color: #262626; border-radius: 26px; }
+  .name { color: #FFFFFF; font-size: 54px; text-overflow: ellipsis; }
+  .empty-hint { display: flex; justify-content: center; align-items: center; height: 212px; width: 100%; }
+  .hint-text { color: #666668; font-size: 48px; }
+  @media screen and (shape: rect) { .mode-wrapper { padding: 14px 0; } .item { padding: 10px 32px; } }
+  @media screen and (shape: circle) { .mode-wrapper { padding: 100px 0; } .item { padding: 10px 60px; } }
+
 </style>
