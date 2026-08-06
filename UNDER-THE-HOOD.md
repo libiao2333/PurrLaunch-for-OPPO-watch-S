@@ -94,8 +94,5 @@ Final "Fat Object" signature for safe uninstallation:
 
 To reduce RAM consumption, the manufacturer aggressively stripped down the watch's built-in graphics engine:
 
-* **Canvas API Removed:** The `2d` context is completely deleted (Opaque Pointer Trap). Custom rendering is only possible via the DOM tree (Flexbox nodes).
 * **Virtual Nodes Banned:** The `<block>` tag, standard for QuickApp/Glyphix, causes an XML parser crash (`unsupported component: Block`). Classic `<div>` tags must be used instead.
 * **System Dialogs Deleted:** The `@system.prompt` module is disabled. Calling `prompt.showDialog()` throws a `TypeError`.
-
-To implement the uninstall confirmation dialog (`showConfirm`), PurrLaunch utilizes *Conditional Routing*: instead of calling a system modal window, the root node toggles between two full-screen `div` containers via `if/else` directives, completely redrawing the component's DOM tree.

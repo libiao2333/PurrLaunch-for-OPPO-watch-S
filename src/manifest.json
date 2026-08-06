@@ -1,7 +1,7 @@
 {
   "package": "com.xfaith.woodenfish",
   "name": "PurrLaunch",
-  "versionName": "1.2.0",
+  "versionName": "1.2.1",
   "versionCode": 1,
   "permissions": [
     { "name": "watch.permission.FOREGROUND_SERVICE" },
