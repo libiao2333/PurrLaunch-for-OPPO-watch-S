@@ -1,21 +1,21 @@
 # 🐾 PurrLaunch
 
-**PurrLaunch** — это лаунчер и полнофункциональный менеджер пакетов для смарт-часов на базе Glyphix OS (например, DT NO.1 и совместимых на аппаратной платформе Actions Semiconductor ATS3085S / RTOS Zephyr).
+**PurrLaunch** is a launcher and full-featured package manager for smartwatches based on Glyphix OS (e.g., DT NO.1 and compatibles on the Actions Semiconductor ATS3085S / Zephyr RTOS hardware platform).
 
-Из-за закрытой экосистемы смарт-часов запуск и установка сторонних приложений "из коробки" сильно ограничены. PurrLaunch решает эту проблему: он позволяет устанавливать любые `.pkg` приложения напрямую с флеш-памяти часов по USB, запускать их и безопасно удалять.
+Due to the closed ecosystem of smartwatches, launching and installing third-party applications "out of the box" is severely restricted. PurrLaunch solves this problem: it allows you to install any `.pkg` applications directly from the watch's USB flash memory, launch them, and safely uninstall them.
 
-Для обхода системных ограничений лаунчер маскируется под системное приложение **Wooden Fish** (Деревянная рыба).
+To bypass system restrictions, the launcher disguises itself as the system application **Wooden Fish**.
 
 ---
 
-## ⚙️ Установка PurrLaunch на часы
+## ⚙️ Installing PurrLaunch on the Watch
 
-Поскольку часы изначально не имеют встроенного файлового менеджера, первая установка самого лаунчера выполняется через штатные каналы:
+Since the watch initially lacks a built-in file manager, the first installation of the launcher itself is performed through standard channels:
 
-1. Скачайте [актуальный zip-архив последнего релиза](https://github.com/purrrock/PurrLaunch/releases/latest). Внутри архива вы найдете пакет самого лаунчера `com.xfaith.woodenfish.pkg` и сервисную утилиту `ser_set_real_u_py2.exe`.
-2. Установите лаунчер на часы. В зависимости от ваших возможностей, это можно сделать:
-   * Через штатное приложение-компаньон на смартфоне.
-   * Либо вручную (через инструменты разработчика): с помощью утилиты `ser_set_real_u_py2.exe` поместите файл `.pkg` на часы в папку `\gui\apps` системного раздела и вручную отредактируйте файл `\gui\pkgs.db`, добавив туда следующий блок:
+1. Download the [latest release zip archive](https://github.com/purrrock/PurrLaunch/releases/latest). Inside the archive, you will find the launcher package `com.xfaith.woodenfish.pkg` and the service utility `ser_set_real_u_py2.exe`.
+2. Install the launcher on the watch. Depending on your capabilities, this can be done:
+   * Via the standard companion app on a smartphone.
+   * Or manually (via developer tools): use the `ser_set_real_u_py2.exe` utility to place the `.pkg` file on the watch into the `\gui\apps` folder of the system partition and manually edit the `\gui\pkgs.db` file by adding the following block:
 
 ```json
 {
@@ -28,68 +28,69 @@
 }
 ```
 
-   После этого необходимо добавить наш подмененный Wooden Fish в меню часов с помощью утилиты [dtg1-menu-editor](https://github.com/purrrock/dtg1-menu-editor).
+   After that, you need to add our spoofed Wooden Fish to the watch menu using the [dtg1-menu-editor](https://github.com/purrrock/dtg1-menu-editor) utility.
 
-После установки в меню ваших часов иконка "Wooden Fish" станет входной дверью в PurrLaunch.
-
----
-
-## 📦 Как устанавливать новые приложения (.pkg)
-
-С помощью PurrLaunch установка новых приложений, игр или утилит становится простой:
-
-1. На часах перейдите в Настройки и измените **Режим USB** с `Mass Storage` на `Charging mode`.
-2. **Подключите часы к ПК:** Используйте комплектный магнитный кабель. 
-3. Запустите `ser_set_real_u_py2.exe` (находится в скачанном релизном zip-архиве). Эта утилита смонтирует скрытый системный раздел часов как новый логический диск на вашем ПК (компьютер распознает часы как два USB-накопителя).
-4. **Скопируйте файлы:** Перенесите скачанные приложения (файлы с расширением `.pkg`) в папку `/data/mass` системного диска часов (обычно это второй из появившихся дисков).
-5. **Отключите и перезагрузите часы:** Безопасно извлеките устройство и выполните перезагрузку через меню часов.
-6. **Откройте лаунчер:** В главном меню часов найдите приложение **Wooden Fish** и запустите его.
-7. **Запустите установку:** * Нажмите на кнопку **Menu**, затем выберите **File Manager**.
-   * Убедитесь, что активна вкладка **Mass**. Вы увидите список всех файлов, включая скопированные `.pkg`.
-   * Нажмите на нужный файл приложения (`.pkg`), чтобы начать процесс двухэтапной распаковки.
-8. **Автоочистка:** После успешной распаковки лаунчер предложит удалить исходный файл `.pkg` с USB-накопителя (кнопки **Keep** / **Delete**). Согласитесь, чтобы не засорять память часов. 
-
-После установки вернитесь на главный экран свайпом вправо — там появится иконка нового приложения.
+After installation, the "Wooden Fish" icon in your watch menu will become the entry point to PurrLaunch.
 
 ---
 
-## 🚀 Использование и запуск
+## 📦 How to Install New Applications (.pkg)
 
-При открытии PurrLaunch вы увидите список всех установленных сторонних приложений (список автоматически сортируется по алфавиту). 
-Просто **нажмите на имя или иконку** любого приложения, чтобы мгновенно его запустить.
+With PurrLaunch, installing new applications, games, or utilities becomes simple:
 
-*Для возврата на предыдущие экраны лаунчера или выхода в циферблат используйте системный свайп слева направо или аппаратную кнопку часов.*
+1. On the watch, go to Settings and change the **USB Mode** from `Mass Storage` to `Charging mode`.
+2. **Connect the watch to the PC:** Use the provided magnetic cable. 
+3. Run `ser_set_real_u_py2.exe` (located in the downloaded release zip archive). This utility will mount the hidden system partition of the watch as a new logical drive on your PC (the computer will recognize the watch as two USB drives).
+4. **Copy the files:** Transfer the downloaded applications (`.pkg` files) into the `/data/mass` folder of the watch's system drive (usually the second of the mounted drives).
+5. **Disconnect and reboot the watch:** Safely eject the device and perform a reboot via the watch menu.
+6. **Open the launcher:** In the main menu of the watch, find the **Wooden Fish** application and launch it.
+7. **Start the installation:**
+   * Tap the **Menu** button, then select **File Manager**.
+   * Ensure the **Mass** tab is active. You will see a list of all files, including the copied `.pkg` files.
+   * Tap on the desired application file (`.pkg`) to begin the two-stage extraction process.
+8. **Auto-cleanup:** After successful extraction, the launcher will offer to delete the original `.pkg` file from the USB drive (**Keep** / **Delete** buttons). Agree to avoid cluttering the watch's memory. 
 
----
-
-## 🧰 Системные инструменты (Menu)
-
-На главном экране нажмите кнопку **Menu**, чтобы открыть дополнительные системные утилиты:
-
-* **📊 System Info:** Выводит подробные данные об устройстве (модель, среда запуска — часы/эмулятор, форма и разрешение дисплея), а также мониторинг памяти (свободное место на флеш-накопителе и выделенный профиль ОЗУ).
-* **📁 File Manager:** Встроенный менеджер для навигации по скрытым виртуальным дискам часов (`mass` — публичная флешка, `files` — изолированная песочница, `cache` — временные файлы).
-  * **Установка пакетов:** Нажатие на любой `.pkg` файл автоматически запустит инсталлятор.
-  * **Удаление файлов:** Позволяет безопасно удалять любой мусор (кнопка **DEL**) без подключения к ПК.
-  * **Просмотр текста:** Автоматически распознает текстовые форматы (`.txt`, `.log`, `.md`, `.json`, `.xml`, `.ux`, `.js` и др.) и позволяет читать их содержимое на весь экран прямо с вашего запястья.
-* **🗑️ Manage / Delete Apps:** Переход в режим управления установленными пакетами для их деинсталляции.
+After installation, return to the main screen by swiping right — the icon of the new application will appear there.
 
 ---
 
-## 🗑️ Как удалять приложения
+## 🚀 Usage and Launching
 
-Если установленное стороннее приложение вам больше не нужно:
+When you open PurrLaunch, you will see a list of all installed third-party applications (the list is automatically sorted alphabetically). 
+Simply **tap on the name or icon** of any application to launch it instantly.
 
-1. Откройте PurrLaunch и перейдите в **Menu**.
-2. Выберите пункт **Manage / Delete Apps**.
-3. Найдите ненужное приложение в списке и нажмите красную кнопку **DEL**.
-4. Появится диалоговое окно подтверждения. Нажмите **Uninstall**.
-
-Система полностью сотрет приложение и очистит все его временные файлы и кеш. 
+*To return to previous launcher screens or exit to the watch face, use the system swipe from left to right or the hardware button on the watch.*
 
 ---
 
-## ⚠️ Совместимость и предупреждения
+## 🧰 System Tools (Menu)
 
-* Проект тестировался на смарт-часах **DT NO.1 G1** (чип ATS3085S, Glyphix OS).
-* Встроенная защита не позволит вам случайно удалить сам PurrLaunch через его же интерфейс или увидеть критичные системные сервисы. Если вам нужно удалить лаунчер, сделайте это через приложение-компаньон на смартфоне или вручную через USB.
-* Используйте сторонние `.pkg` пакеты только из проверенных источников.
+On the main screen, tap the **Menu** button to open additional system utilities:
+
+* **📊 System Info:** Displays detailed device data (model, runtime environment — watch/emulator, display shape and resolution), as well as memory monitoring (free space on the flash drive and allocated RAM profile).
+* **📁 File Manager:** A built-in manager for navigating the hidden virtual drives of the watch (`mass` — public flash storage, `files` — isolated sandbox, `cache` — temporary files).
+  * **Package Installation:** Tapping any `.pkg` file automatically starts the installer.
+  * **File Deletion:** Allows safe deletion of any leftover junk files (**DEL** button) without connecting to a PC.
+  * **Text Viewer:** Automatically recognizes text formats (`.txt`, `.log`, `.md`, `.json`, `.xml`, `.ux`, `.js`, etc.) and allows you to read their contents fullscreen directly from your wrist.
+* **🗑️ Manage / Delete Apps:** Enters the management mode for installed packages to uninstall them.
+
+---
+
+## 🗑️ How to Uninstall Applications
+
+If you no longer need an installed third-party application:
+
+1. Open PurrLaunch and navigate to **Menu**.
+2. Select **Manage / Delete Apps**.
+3. Find the unwanted application in the list and press the red **DEL** button.
+4. A confirmation dialog will appear. Tap **Uninstall**.
+
+The system will completely erase the application and clear all its temporary files and cache. 
+
+---
+
+## ⚠️ Compatibility and Warnings
+
+* The project was tested on **DT NO.1 G1** smartwatches (ATS3085S chip, Glyphix OS).
+* Built-in protection prevents you from accidentally deleting PurrLaunch itself via its own interface or displaying critical system services. If you need to uninstall the launcher, do so via the companion app on a smartphone or manually via USB.
+* Only use third-party `.pkg` packages from trusted sources.
