@@ -17,8 +17,10 @@
           </div>
         </div>
 
-        <div class="empty-hint" if="apps.length === 0">
-          <text class="hint-text">暂无第三方应用</text>
+        <!-- 扫描为空时给出可点击的诊断提示，便于区分「包列表为空」和「全部被过滤」 -->
+        <div class="empty-hint" if="apps.length === 0" on:click="loadApps">
+          <text class="hint-text">{{rawCount === 0 ? '未发现应用' : '没有可显示的应用'}}</text>
+          <text class="hint-sub">{{rawCount === 0 ? '包列表为空，轻触重新扫描' : '扫描到 ' + rawCount + ' 个包，轻触重新扫描'}}</text>
         </div>
       </div>
     </scroll>
@@ -26,17 +28,18 @@
 </template>
 
 <script>
-  import pkg from "@system.package"
   import launch from "@system.launch"
   import router from "@system.router"
   import { log, err } from "../../utils.js"
-
-  // 自身包名，列出与卸载时都要排除，避免启动器把自己列进去或被误删
-  const SELF_ID = "com.libiao.slunch"
+  import { listApps } from "../../common/apps.js"
 
   export default {
     data: {
-      apps: []
+      apps: [],
+      // pkg.list 的原始返回数量，用于诊断
+      rawCount: 0,
+      // 只延迟重试一次，避免空列表时无限循环
+      retried: false
     },
 
     onInit() {
@@ -49,39 +52,17 @@
       this.loadApps()
     },
 
-    onHide() {
-      log("MAIN_PAGE", "页面生命周期：onHide")
-    },
-
-    onDestroy() {
-      log("MAIN_PAGE", "页面生命周期：onDestroy")
-    },
-
-    /**
-     * 读取已安装的第三方应用，过滤系统与自身包名。
-     */
     loadApps() {
-      try {
-        const appIds = pkg.list("app")
-        let result = []
+      const result = listApps()
+      this.rawCount = result.rawCount
+      this.apps = result.apps
 
-        for (let id of appIds) {
-          if (id === SELF_ID || id === "emulator.launcher" || id.startsWith("emulator.")) continue
-
-          const manifest = pkg.getInfo(id)
-          if (manifest) {
-            result.push({
-              id: id,
-              name: manifest.name || "未知应用",
-              icon: manifest.icon ? "pkg://" + id + manifest.icon : null
-            })
-          }
-        }
-
-        result.sort((a, b) => a.name.toUpperCase().localeCompare(b.name.toUpperCase()))
-        this.apps = result
-      } catch (e) {
-        err("MAIN_PAGE", "扫描应用失败：" + e)
+      // 首次为空时延迟重试一次，等待包管理服务就绪
+      if (result.apps.length === 0 && !this.retried) {
+        this.retried = true
+        setTimeout(() => {
+          this.loadApps()
+        }, 600)
       }
     },
 
@@ -94,9 +75,6 @@
       }
     },
 
-    /**
-     * 按包名启动应用。
-     */
     launchApp(id) {
       log("MAIN_PAGE", "启动应用: " + id)
       try {
@@ -199,16 +177,24 @@
 
   .empty-hint {
     display: flex;
+    flex-direction: column;
     align-items: center;
     justify-content: center;
     width: 100%;
-    padding-top: 40px;
-    padding-bottom: 40px;
+    padding-top: 34px;
+    padding-bottom: 34px;
   }
 
   .hint-text {
     color: #666668;
     font-size: 0.85rem;
     text-align: center;
+  }
+
+  .hint-sub {
+    color: #454a5c;
+    font-size: 0.68rem;
+    text-align: center;
+    margin-top: 5px;
   }
 </style>

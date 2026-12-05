@@ -1,0 +1,193 @@
+<template>
+  <div class="card">
+    <div class="head">
+      <text class="brand">Slunch</text>
+      <text class="count">{{apps.length}} 个应用</text>
+    </div>
+
+    <div class="rows" if="topApps.length > 0">
+      <div class="row" for="app in topApps" on:click="launchApp(app.id)">
+        <image class="row-icon" src="{{app.icon}}" if="app.icon" />
+        <div class="row-icon-ph" else></div>
+        <text class="row-name">{{app.name}}</text>
+      </div>
+    </div>
+
+    <div class="empty" if="apps.length === 0">
+      <text class="empty-text">暂无第三方应用</text>
+    </div>
+
+    <div class="spacer"></div>
+
+    <div class="open-btn" on:click="openList">
+      <text class="open-text">全部应用 ›</text>
+    </div>
+  </div>
+</template>
+
+<script>
+  import launch from "@system.launch"
+  import router from "@system.router"
+  import { log, err } from "../../utils.js"
+  import { listApps, SELF_ID } from "../../common/apps.js"
+
+  export default {
+    data: {
+      apps: [],
+      // 卡片上只展示前 3 个，保持信息密度
+      topApps: []
+    },
+
+    onInit() {
+      log("CARD_PAGE", "卡片生命周期：onInit")
+      this.load()
+    },
+
+    onShow() {
+      log("CARD_PAGE", "卡片生命周期：onShow")
+      this.load()
+    },
+
+    load() {
+      try {
+        const result = listApps()
+        this.apps = result.apps
+        this.topApps = result.apps.slice(0, 3)
+      } catch (e) {
+        err("CARD_PAGE", "扫描应用失败：" + e)
+      }
+    },
+
+    launchApp(id) {
+      log("CARD_PAGE", "启动应用: " + id)
+      try {
+        launch.launch(id)
+      } catch (e) {
+        err("CARD_PAGE", "启动失败：" + e)
+      }
+    },
+
+    openList() {
+      log("CARD_PAGE", "打开应用列表")
+      try {
+        router.push({ uri: "pages/main" })
+      } catch (e) {
+        // 卡片被系统宿主渲染时路由可能不可用，退化为直接拉起应用
+        try {
+          launch.launch(SELF_ID)
+        } catch (e2) {
+          err("CARD_PAGE", "打开列表失败：" + e2)
+        }
+      }
+    }
+  }
+</script>
+
+<style>
+  /* ColorOS 17 卡片：整块铺满宿主给的区域。
+     圆屏下需要比普通页面更大的内边距，避免四角内容被圆形裁切。 */
+  .card {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    background-color: #0b1020;
+    border-radius: 36px;
+    padding-top: 76px;
+    padding-bottom: 72px;
+    padding-left: 58px;
+    padding-right: 58px;
+  }
+
+  .head {
+    display: flex;
+    flex-direction: column;
+    margin-bottom: 10px;
+  }
+
+  .brand {
+    font-size: 1.1rem;
+    color: #ffffff;
+  }
+
+  .count {
+    font-size: 0.7rem;
+    color: #8892b0;
+    margin-top: 2px;
+  }
+
+  .rows {
+    display: flex;
+    flex-direction: column;
+    margin-top: 4px;
+  }
+
+  .row {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    background-color: #16213e;
+    border-radius: 16px;
+    padding-top: 7px;
+    padding-bottom: 7px;
+    padding-left: 9px;
+    padding-right: 9px;
+    margin-bottom: 6px;
+  }
+
+  .row-icon {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    flex-shrink: 0;
+    object-fit: contain;
+  }
+
+  .row-icon-ph {
+    width: 30px;
+    height: 30px;
+    border-radius: 9px;
+    flex-shrink: 0;
+    background-color: #262626;
+  }
+
+  .row-name {
+    flex: 1;
+    margin-left: 9px;
+    color: #ffffff;
+    font-size: 0.82rem;
+    text-overflow: ellipsis;
+  }
+
+  .empty {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding-top: 20px;
+    padding-bottom: 20px;
+  }
+
+  .empty-text {
+    color: #666668;
+    font-size: 0.8rem;
+  }
+
+  /* 把「全部应用」压到卡片底部 */
+  .spacer {
+    flex: 1;
+  }
+
+  .open-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+    border-radius: 20px;
+    background-color: #e94560;
+  }
+
+  .open-text {
+    color: #ffffff;
+    font-size: 0.82rem;
+  }
+</style>

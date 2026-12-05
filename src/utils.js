@@ -1,5 +1,3 @@
-import file from '@system.file';
-
 export const DEBUG_MODE = true;
 
 export function log(tag, message) {
@@ -55,51 +53,6 @@ export function getDeviceInfo(device) {
                 envType: "unknown",
                 sysModel: "未知设备"
             });
-        }
-    });
-}
-
-/**
- * 安全删除文件：从响应式上下文中隔离，避免阻塞 UI。
- */
-export function safeDeleteFile(uri) {
-    return new Promise((resolve) => {
-        // 强制转成原始字符串，避免 C++ JSI 崩溃
-        const safeUri = String(uri);
-        log("UTILS", `执行删除：${safeUri}`);
-
-        // 给 UI 线程 50ms 重绘时间（关闭弹窗）
-        setTimeout(() => {
-            try {
-                file.remove({ uri: safeUri });
-                log("UTILS", "file.remove 已执行");
-            } catch (e) {
-                err("UTILS", "file.remove 异常：" + e);
-            }
-            // 等待 800ms，让 FAT 表落盘后再继续
-            setTimeout(resolve, 800);
-        }, 50);
-    });
-}
-
-/**
- * 安全读取文本文件。
- */
-export function safeReadText(uri) {
-    return new Promise((resolve) => {
-        const safeUri = String(uri);
-        try {
-            file.readText({
-                uri: safeUri,
-                success: (data) => {
-                    resolve((data && data.text !== undefined) ? data.text : (typeof data === 'string' ? data : JSON.stringify(data)));
-                },
-                fail: (data, code) => {
-                    resolve(`读取失败：${code}`);
-                }
-            });
-        } catch (e) {
-            resolve(`接口异常：${e}`);
         }
     });
 }

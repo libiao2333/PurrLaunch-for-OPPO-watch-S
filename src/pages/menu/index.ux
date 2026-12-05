@@ -7,11 +7,6 @@
           <text class="name">系统信息</text>
         </div>
 
-        <div class="item" on:click="openFileManager">
-          <div class="icon-placeholder file-icon"></div>
-          <text class="name">文件管理</text>
-        </div>
-
         <div class="item" on:click="openUninstall">
           <div class="icon-placeholder danger-icon"></div>
           <text class="name">卸载应用</text>
@@ -37,11 +32,6 @@
     openSysInfo() {
       log("MENU_PAGE", "跳转 -> pages/sysinfo")
       router.push({ uri: "pages/sysinfo" })
-    },
-
-    openFileManager() {
-      log("MENU_PAGE", "跳转 -> pages/filemanager")
-      router.push({ uri: "pages/filemanager" })
     },
 
     openUninstall() {
@@ -72,8 +62,8 @@
     display: flex;
     flex-direction: column;
     width: 100%;
-    padding-top: 84px;
-    padding-bottom: 84px;
+    padding-top: 118px;
+    padding-bottom: 118px;
     padding-left: 44px;
     padding-right: 44px;
   }
@@ -101,10 +91,6 @@
 
   .info-icon {
     background-color: #16425b;
-  }
-
-  .file-icon {
-    background-color: #1d3557;
   }
 
   .danger-icon {

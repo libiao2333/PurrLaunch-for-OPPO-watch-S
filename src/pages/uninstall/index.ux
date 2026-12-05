@@ -37,9 +37,7 @@
 <script>
   import pkg from "@system.package"
   import { log, err } from "../../utils.js"
-
-  // 自身包名：不出现在卸载列表，避免启动器把自己删掉
-  const SELF_ID = "com.libiao.slunch"
+  import { listApps } from "../../common/apps.js"
 
   export default {
     data: {
@@ -63,24 +61,7 @@
 
     loadApps() {
       try {
-        const appIds = pkg.list("app")
-        let result = []
-
-        for (let id of appIds) {
-          if (id === SELF_ID || id === "emulator.launcher" || id.startsWith("emulator.")) continue
-
-          const manifest = pkg.getInfo(id)
-          if (manifest) {
-            result.push({
-              id: id,
-              name: manifest.name || "未知应用",
-              icon: manifest.icon ? "pkg://" + id + manifest.icon : null
-            })
-          }
-        }
-
-        result.sort((a, b) => a.name.toUpperCase().localeCompare(b.name.toUpperCase()))
-        this.apps = result
+        this.apps = listApps().apps
       } catch (e) {
         err("UNINSTALL_PAGE", "加载应用列表失败：" + e)
       }
