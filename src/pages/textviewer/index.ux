@@ -14,38 +14,61 @@
   import { log, safeReadText } from "../../utils.js"
 
   export default {
-    /**
-     * Свойства public инициализируются параметрами (params), 
-     * переданными через @system.router push()
-     */
     public: {
-      fileUri: ''
+      fileUri: ""
     },
     private: {
-      textContent: 'Loading...'
+      textContent: "读取中…"
     },
 
-    /**
-     * Инициализация изолированной страницы просмотра текста.
-     */
     async onInit() {
-      log("TEXT_VIEWER", `Page initialized for URI: ${this.fileUri}`);
+      log("TEXT_VIEWER", "打开文本: " + this.fileUri)
       if (this.fileUri) {
-        this.textContent = await safeReadText(this.fileUri);
+        this.textContent = await safeReadText(this.fileUri)
       } else {
-        this.textContent = "Error: Invalid or empty file URI.";
+        this.textContent = "错误：文件地址无效"
       }
     }
   }
 </script>
 
 <style>
-  .app-window { display: flex; flex-direction: column; width: 100%; height: 100%; background-color: #000000; }
-  .page-root { display: flex; flex-direction: column; align-items: center; width: 100%; flex: 1; }
-  .sub-wrapper { display: flex; flex-direction: column; width: 100%;  }
-  .text-container { width: 92%; align-self: center; background-color: #141414; border-radius: 22px;   border: 2px solid #2a2a2a; }
-  .file-content { color: #00ff00; font-size: 42px; width: 100%; }
-  @media screen and (shape: rect) { .sub-wrapper { padding: 14px 0; } .text-container { margin: 26px 0; padding: 26px; } }
-  @media screen and (shape: circle) { .sub-wrapper { padding: 100px 0; } .text-container { margin: 50px 0; padding: 30px; } }
+  .app-window {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    background-color: #000000;
+  }
 
+  .page-root {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    flex: 1;
+  }
+
+  .sub-wrapper {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding-top: 84px;
+    padding-bottom: 84px;
+    padding-left: 38px;
+    padding-right: 38px;
+  }
+
+  .text-container {
+    width: 100%;
+    background-color: #141414;
+    border-radius: 18px;
+    padding: 14px;
+  }
+
+  .file-content {
+    color: #9be49b;
+    font-size: 0.7rem;
+    line-height: 160%;
+    width: 100%;
+  }
 </style>

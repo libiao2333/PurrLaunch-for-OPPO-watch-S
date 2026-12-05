@@ -13,7 +13,7 @@ export function err(tag, message) {
 }
 
 /**
- * Получение информации об устройстве.
+ * 获取设备信息。
  */
 export function getDeviceInfo(device) {
     return new Promise((resolve) => {
@@ -25,66 +25,65 @@ export function getDeviceInfo(device) {
                         const deviceName = (info.deviceName || info.model || '').toLowerCase();
                         if (product === 'emulator' || deviceName === 'emulator') {
                             resolve({
-                                envType: "PC Emulator",
-                                sysModel: "Emulator (" + (info.model || "Generic") + ")"
+                                envType: "PC 模拟器",
+                                sysModel: "模拟器（" + (info.model || "通用") + "）"
                             });
                         } else {
                             resolve({
-                                sysModel: info.model || info.deviceName || info.brand || "DT Watch",
-                                envType: "Hardware Watch"
+                                sysModel: info.model || info.deviceName || info.brand || "Glyphix 手表",
+                                envType: "硬件手表"
                             });
                         }
                     },
                     fail: (data, code) => {
-                        err("UTILS", `getInfo failed: ${code}`);
+                        err("UTILS", `getInfo 失败：${code}`);
                         resolve({
-                            envType: "Unknown",
-                            sysModel: "Unknown"
+                            envType: "unknown",
+                            sysModel: "未知设备"
                         });
                     }
                 });
             } else {
                 resolve({
-                    envType: "Unknown",
-                    sysModel: "Unknown"
+                    envType: "unknown",
+                    sysModel: "未知设备"
                 });
             }
         } catch (e) {
-            err("UTILS", "getInfo exception: " + e);
+            err("UTILS", "getInfo 异常：" + e);
             resolve({
-                envType: "Unknown",
-                sysModel: "Unknown"
+                envType: "unknown",
+                sysModel: "未知设备"
             });
         }
     });
 }
 
 /**
- * Безопасное удаление файла.
- * Выполнение изолировано от реактивного контекста UI-потока.
+ * 安全删除文件：从响应式上下文中隔离，避免阻塞 UI。
  */
 export function safeDeleteFile(uri) {
     return new Promise((resolve) => {
-        // ПРИНУДИТЕЛЬНО приводим к примитиву, чтобы избежать краша C++ JSI
+        // 强制转成原始字符串，避免 C++ JSI 崩溃
         const safeUri = String(uri);
-        log("UTILS", `Executing safe delete for: ${safeUri}`);
+        log("UTILS", `执行删除：${safeUri}`);
 
-        // Даем UI-потоку 50мс на перерисовку DOM (закрытие диалогов)
+        // 给 UI 线程 50ms 重绘时间（关闭弹窗）
         setTimeout(() => {
             try {
                 file.remove({ uri: safeUri });
-                log("UTILS", "Core API: file.remove executed");
+                log("UTILS", "file.remove 已执行");
             } catch (e) {
-                err("UTILS", "Core API throw: " + e);
+                err("UTILS", "file.remove 异常：" + e);
             }
-            // Аппаратный барьер: 800мс на сброс таблиц FAT перед ответом
+            // 等待 800ms，让 FAT 表落盘后再继续
             setTimeout(resolve, 800);
         }, 50);
     });
 }
 
 /**
- * Безопасное чтение текстовых файлов.
+ * 安全读取文本文件。
  */
 export function safeReadText(uri) {
     return new Promise((resolve) => {
@@ -96,11 +95,11 @@ export function safeReadText(uri) {
                     resolve((data && data.text !== undefined) ? data.text : (typeof data === 'string' ? data : JSON.stringify(data)));
                 },
                 fail: (data, code) => {
-                    resolve(`Read Error: ${code}`);
+                    resolve(`读取失败：${code}`);
                 }
             });
         } catch (e) {
-            resolve(`API Error: ${e}`);
+            resolve(`接口异常：${e}`);
         }
     });
 }

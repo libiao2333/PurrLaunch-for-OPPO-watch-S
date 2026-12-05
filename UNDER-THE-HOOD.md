@@ -1,6 +1,6 @@
-# Under the Hood: PurrLaunch Architecture and Reverse Engineering
+# Under the Hood: Slunch Architecture and Reverse Engineering
 
-This document describes the internals of the **PurrLaunch** launcher for the DT NO.1 G1 smartwatch (Actions Semiconductor ATS3085S chip, Glyphix OS). The application was created by reverse-engineering the vendor's closed platform and exploits a series of architectural features and undocumented APIs.
+This document describes the internals inherited from **PurrLaunch** (the upstream project) and the Glyphix platform mechanics that Slunch relies on. Slunch ships with its own package ID (`com.libiao.slunch`), so the "Wooden Fish" spoofing described below is now optional: rename the package back to `com.xfaith.woodenfish` only if you want Slunch to take over that desktop slot.
 
 ---
 
@@ -8,12 +8,12 @@ This document describes the internals of the **PurrLaunch** launcher for the DT 
 
 The graphical user interface (GUI) of the smartwatch relies on a hardcoded list of applications. The OS does not dynamically scan the package directory to build the main menu.
 
-To gain an Entry Point, PurrLaunch uses manifest spoofing. The `manifest.json` of the launcher overrides the system `package` ID of one of the pre-installed apps (in this case, "Wooden Fish"):
+To gain an Entry Point, PurrLaunch used manifest spoofing. The `manifest.json` overrides the system `package` ID of one of the pre-installed apps (in this case, "Wooden Fish"):
 
 ```json
 {
   "package": "com.xfaith.woodenfish",
-  "name": "PurrLaunch",
+  "name": "Slunch",
   "permissions": [
     { "name": "watch.permission.SYSTEM" }
   ]

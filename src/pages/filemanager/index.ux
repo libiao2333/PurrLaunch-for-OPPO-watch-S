@@ -4,33 +4,33 @@
   <div class="app-window">
     <msg-box if="fmView === 'confirm'"
              flex-one="true"
-             title="Delete File?"
+             title="删除文件？"
              subtitle="{{targetFile ? targetFile.name : ''}}"
              icon-type="warning"
-             cancel-text="Cancel"
-             confirm-text="Delete"
+             cancel-text="取消"
+             confirm-text="删除"
              confirm-type="danger"
              on:cancel="cancelFileDelete"
              on:confirm="executeFileDelete"></msg-box>
 
     <msg-box elif="fmView === 'install_confirm'"
              flex-one="true"
-             title="Install App?"
+             title="安装应用？"
              subtitle="{{targetFile ? targetFile.name : ''}}"
              icon-type="info"
-             cancel-text="Cancel"
-             confirm-text="Install"
+             cancel-text="取消"
+             confirm-text="安装"
              confirm-type="install"
              on:cancel="cancelInstall"
              on:confirm="executeInstall"></msg-box>
 
     <msg-box elif="fmView === 'post_install_confirm'"
              flex-one="true"
-             title="App Installed!"
-             subtitle="Delete original .pkg file to save space?"
+             title="安装完成"
+             subtitle="删除原安装包以节省空间？"
              icon-type="info"
-             cancel-text="Keep"
-             confirm-text="Delete"
+             cancel-text="保留"
+             confirm-text="删除"
              confirm-type="danger"
              on:cancel="skipDeletePkg"
              on:confirm="confirmDeletePkg"></msg-box>
@@ -38,28 +38,28 @@
     <scroll class="page-root" else>
       <div class="sub-wrapper">
         <div class="tab-row">
-          <div class="tab-btn {{fmCurrentDir === 'internal://mass/' ? 'tab-active' : ''}}" on:click="clickTabMass">
-            <p class="tab-text">Mass</p>
+          <div class="tab-btn" style="background-color: {{fmCurrentDir === 'internal://mass/' ? '#0f3460' : '#1a1a1a'}}" on:click="clickTabMass">
+            <text class="tab-text">存储</text>
           </div>
-          <div class="tab-btn {{fmCurrentDir === 'internal://files/' ? 'tab-active' : ''}}" on:click="clickTabFiles">
-            <p class="tab-text">Files</p>
+          <div class="tab-btn" style="background-color: {{fmCurrentDir === 'internal://files/' ? '#0f3460' : '#1a1a1a'}}" on:click="clickTabFiles">
+            <text class="tab-text">应用</text>
           </div>
-          <div class="tab-btn {{fmCurrentDir === 'internal://cache/' ? 'tab-active' : ''}}" on:click="clickTabCache">
-            <p class="tab-text">Cache</p>
+          <div class="tab-btn" style="background-color: {{fmCurrentDir === 'internal://cache/' ? '#0f3460' : '#1a1a1a'}}" on:click="clickTabCache">
+            <text class="tab-text">缓存</text>
           </div>
         </div>
-        
+
         <div class="empty-hint" if="fmFiles.length === 0">
-          <p class="hint-text">Folder is empty</p>
+          <text class="hint-text">文件夹为空</text>
         </div>
-        
+
         <div class="item" for="f in fmFiles">
           <div class="launch-zone" on:click="handleFileClick(f)">
-            <div class="icon-placeholder system-icon {{f.isText ? 'text-icon' : (f.isPkg ? 'pkg-icon' : 'file-icon')}}"></div>
-            <p class="name">{{f.name}}</p>
+            <div class="icon-placeholder" style="background-color: {{f.isText ? '#1d3557' : (f.isPkg ? '#004a11' : '#454545')}}"></div>
+            <text class="name">{{f.name}}</text>
           </div>
-          <div class="action-zone delete-btn" on:click="promptDeleteFile(f)">
-            <p class="action-text delete-text">DEL</p>
+          <div class="delete-btn" on:click="promptDeleteFile(f)">
+            <text class="delete-text">删除</text>
           </div>
         </div>
       </div>
@@ -73,186 +73,267 @@
   import router from "@system.router"
   import { log, err, safeDeleteFile } from "../../utils.js"
 
-  const textExtRegex = /\.(txt|log|gpx|md|xml|json|ux|js|css)$/i;
-  const pkgExtRegex = /\.pkg$/i;
+  const textExtRegex = /\.(txt|log|gpx|md|xml|json|ux|js|css)$/i
+  const pkgExtRegex = /\.pkg$/i
 
   export default {
-    // Возвращаем data {} для гарантии инициализации свойств ДО onInit
     data: {
-      fmView: 'list',
-      fmCurrentDir: 'internal://mass/',
+      fmView: "list",
+      fmCurrentDir: "internal://mass/",
       fmFiles: [],
       targetFile: null,
       lastInstalledUri: null
     },
 
     onInit() {
-      log("FM_PAGE", "Page lifecycle: onInit executed");
-      // Защитный fallback на случай пустой инициализации
-      const initialDir = this.fmCurrentDir || 'internal://mass/';
-      this.loadDir(initialDir);
+      log("FM_PAGE", "页面生命周期：onInit")
+      const initialDir = this.fmCurrentDir || "internal://mass/"
+      this.loadDir(initialDir)
     },
 
-    /**
-     * Безопасные прокси-методы для вкладок, обходящие AST-баги парсера шаблонов
-     */
-    clickTabMass() { this.loadDir('internal://mass/'); },
-    clickTabFiles() { this.loadDir('internal://files/'); },
-    clickTabCache() { this.loadDir('internal://cache/'); },
+    clickTabMass() { this.loadDir("internal://mass/") },
+    clickTabFiles() { this.loadDir("internal://files/") },
+    clickTabCache() { this.loadDir("internal://cache/") },
 
-    /**
-     * Единый обработчик клика по файлу
-     */
     handleFileClick(f) {
-      if (!f) return;
+      if (!f) return
       if (f.isText) {
-        this.viewFile(f);
+        this.viewFile(f)
       } else if (f.isPkg) {
-        this.promptInstallPkg(f);
+        this.promptInstallPkg(f)
       }
     },
 
     async loadDir(dir) {
-      // Изоляция от Event-объектов, если функция случайно вызвана напрямую из view
-      if (!dir || typeof dir !== 'string') {
-        err("FM_PAGE", "loadDir received invalid dir argument, using fallback.");
-        dir = this.fmCurrentDir || 'internal://mass/';
+      if (!dir || typeof dir !== "string") {
+        err("FM_PAGE", "目录参数异常，回退到默认目录")
+        dir = this.fmCurrentDir || "internal://mass/"
       }
-      
-      log("FM_PAGE", `Loading VFS directory: ${dir}`);
-      this.fmCurrentDir = dir;
-      this.fmFiles = [];
-      
+
+      log("FM_PAGE", "读取目录: " + dir)
+      this.fmCurrentDir = dir
+      this.fmFiles = []
+
       try {
-        const list = await file.list({ uri: dir });
-        let fNames = Array.isArray(list) ? list : (list && list.fileList ? list.fileList : []);
-        
+        const list = await file.list({ uri: dir })
+        let fNames = Array.isArray(list) ? list : (list && list.fileList ? list.fileList : [])
+
         let parsedFiles = fNames.map(name => ({
           name: name,
           uri: dir + name,
           isText: textExtRegex.test(name),
           isPkg: pkgExtRegex.test(name)
-        }));
+        }))
 
-        parsedFiles.sort((a, b) => a.name.localeCompare(b.name));
-        this.fmFiles = parsedFiles;
+        parsedFiles.sort((a, b) => a.name.localeCompare(b.name))
+        this.fmFiles = parsedFiles
       } catch (error) {
-        // Добавлен JSON.stringify для вывода C++ Exception Object
-        const msg = typeof error === 'object' ? JSON.stringify(error) : error;
-        err("FM_PAGE", "Scan directory error: " + msg);
+        const msg = typeof error === "object" ? JSON.stringify(error) : error
+        err("FM_PAGE", "扫描目录失败：" + msg)
       }
     },
 
     viewFile(f) {
-      log("FM_PAGE", `Pushing text viewer for: ${f.uri}`);
+      log("FM_PAGE", "打开文本查看器: " + f.uri)
       router.push({
-        uri: 'pages/textviewer',
-        params: {
-          fileUri: f.uri
-        }
-      });
+        uri: "pages/textviewer",
+        params: { fileUri: f.uri }
+      })
     },
 
     promptDeleteFile(f) {
-      this.targetFile = f;
-      this.fmView = 'confirm';
+      this.targetFile = f
+      this.fmView = "confirm"
     },
 
     async executeFileDelete() {
-      if (!this.targetFile) return;
-      const uriToDelete = String(this.targetFile.uri);
-      
-      this.targetFile = null;
-      this.fmView = 'list';
-      this.fmFiles = [];
+      if (!this.targetFile) return
+      const uriToDelete = String(this.targetFile.uri)
 
-      await safeDeleteFile(uriToDelete);
-      this.loadDir(this.fmCurrentDir);
+      this.targetFile = null
+      this.fmView = "list"
+      this.fmFiles = []
+
+      await safeDeleteFile(uriToDelete)
+      this.loadDir(this.fmCurrentDir)
     },
 
     cancelFileDelete() {
-      this.targetFile = null;
-      this.fmView = 'list';
+      this.targetFile = null
+      this.fmView = "list"
     },
 
     promptInstallPkg(f) {
-      this.targetFile = f;
-      this.fmView = 'install_confirm';
+      this.targetFile = f
+      this.fmView = "install_confirm"
     },
 
     cancelInstall() {
-      this.targetFile = null;
-      this.fmView = 'list';
+      this.targetFile = null
+      this.fmView = "list"
     },
 
     async executeInstall() {
-      if (!this.targetFile) return;
-      const vfsUri = String(this.targetFile.uri);
-      this.targetFile = null;
-      
-      const filename = vfsUri.split('/').pop();
-      const targetUri = "internal://files/" + filename;
-      
-      this.lastInstalledUri = vfsUri;
-      this.fmView = 'list';
-      log("FM_PAGE", `Installing package from: ${vfsUri}`);
+      if (!this.targetFile) return
+      const vfsUri = String(this.targetFile.uri)
+      this.targetFile = null
+
+      const filename = vfsUri.split("/").pop()
+      const targetUri = "internal://files/" + filename
+
+      this.lastInstalledUri = vfsUri
+      this.fmView = "list"
+      log("FM_PAGE", "开始安装: " + vfsUri)
 
       try {
-        await file.copy({ srcUri: vfsUri, dstUri: targetUri });
-        await new Promise(r => setTimeout(r, 800));
+        await file.copy({ srcUri: vfsUri, dstUri: targetUri })
+        await new Promise(r => setTimeout(r, 800))
 
-        const config = { src: targetUri, force: true, verify: false };
-        await pkg.install(config);
+        const config = { src: targetUri, force: true, verify: false }
+        await pkg.install(config)
 
-        await safeDeleteFile(targetUri);
-        this.fmView = 'post_install_confirm';
+        await safeDeleteFile(targetUri)
+        this.fmView = "post_install_confirm"
       } catch (error) {
-        const msg = typeof error === 'object' ? JSON.stringify(error) : error;
-        err("FM_PAGE", "Package installation exception: " + msg);
-        this.loadDir(this.fmCurrentDir);
+        const msg = typeof error === "object" ? JSON.stringify(error) : error
+        err("FM_PAGE", "安装失败：" + msg)
+        this.loadDir(this.fmCurrentDir)
       }
     },
 
     async confirmDeletePkg() {
       if (this.lastInstalledUri) {
-        await safeDeleteFile(this.lastInstalledUri);
-        this.lastInstalledUri = null;
+        await safeDeleteFile(this.lastInstalledUri)
+        this.lastInstalledUri = null
       }
-      this.fmView = 'list';
-      this.loadDir(this.fmCurrentDir);
+      this.fmView = "list"
+      this.loadDir(this.fmCurrentDir)
     },
 
     skipDeletePkg() {
-      this.lastInstalledUri = null;
-      this.fmView = 'list';
-      this.loadDir(this.fmCurrentDir);
+      this.lastInstalledUri = null
+      this.fmView = "list"
+      this.loadDir(this.fmCurrentDir)
     }
   }
 </script>
 
 <style>
-  .app-window { display: flex; flex-direction: column; width: 100%; height: 100%; background-color: #000000; }
-  .page-root { display: flex; flex-direction: column; align-items: center; width: 100%; flex: 1; }
-  .sub-wrapper { display: flex; flex-direction: column; width: 100%;  }
-  .tab-row { display: flex; flex-direction: row; width: 96%; align-self: center; justify-content: space-around; background-color: #1a1a1a; border-radius: 22px; margin: 22px 0; padding: 10px; }
-  .tab-btn { display: flex; flex: 1; justify-content: center; align-items: center; height: 106px; border-radius: 16px; }
-  .tab-active { background-color: #0f3460; }
-  .tab-text { color: #ffffff; font-size: 42px; font-weight: bold; }
-  .item { display: flex; flex-direction: row; align-items: center; justify-content: space-between; width: 100%; height: 146px;  border-bottom: 2px solid #1a1a1a; }
-  .launch-zone { display: flex; align-items: center; flex: 1; }
-  .action-zone { display: flex; align-items: center; justify-content: center; width: 154px; height: 102px; border-radius: 16px; }
-  .delete-btn { background-color: #4a0000; }
-  .action-text { font-size: 40px; font-weight: bold; color: #ffffff; }
-  .delete-text { color: #ff5555; }
-  .icon-placeholder { width: 102px; height: 102px; margin-right: 32px; border-radius: 26px; }
-  .system-icon { background-color: #16425b; }
-  .file-icon { background-color: #454545; }
-  .pkg-icon { background-color: #004a11; }
-  .text-icon { background-color: #1d3557; }
-  .name { color: #FFFFFF; font-size: 54px; text-overflow: ellipsis; }
-  .empty-hint { display: flex; justify-content: center; align-items: center; height: 212px; width: 100%; }
-  .hint-text { color: #666668; font-size: 48px; }
-  @media screen and (shape: rect) { .sub-wrapper { padding: 14px 0; } .item { padding: 10px 32px; } }
-  @media screen and (shape: circle) { .sub-wrapper { padding: 100px 0; } .item { padding: 10px 60px; } }
+  .app-window {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    background-color: #000000;
+  }
 
+  .page-root {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    flex: 1;
+  }
+
+  .sub-wrapper {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding-top: 84px;
+    padding-bottom: 84px;
+    padding-left: 40px;
+    padding-right: 40px;
+  }
+
+  .tab-row {
+    display: flex;
+    flex-direction: row;
+    width: 100%;
+    justify-content: space-between;
+    background-color: #1a1a1a;
+    border-radius: 14px;
+    padding: 4px;
+    margin-bottom: 10px;
+  }
+
+  .tab-btn {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    height: 34px;
+    border-radius: 10px;
+    margin-left: 2px;
+    margin-right: 2px;
+  }
+
+  .tab-text {
+    color: #ffffff;
+    font-size: 0.72rem;
+  }
+
+  .item {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    background-color: #16213e;
+    border-radius: 18px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    padding-left: 10px;
+    padding-right: 10px;
+    margin-bottom: 7px;
+  }
+
+  .launch-zone {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex: 1;
+  }
+
+  .icon-placeholder {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    flex-shrink: 0;
+  }
+
+  .name {
+    flex: 1;
+    margin-left: 10px;
+    color: #ffffff;
+    font-size: 0.85rem;
+    text-overflow: ellipsis;
+  }
+
+  .delete-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 50px;
+    height: 32px;
+    border-radius: 10px;
+    background-color: #4a0000;
+    flex-shrink: 0;
+  }
+
+  .delete-text {
+    font-size: 0.7rem;
+    color: #ff6b6b;
+  }
+
+  .empty-hint {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding-top: 30px;
+    padding-bottom: 30px;
+  }
+
+  .hint-text {
+    color: #666668;
+    font-size: 0.85rem;
+  }
 </style>

@@ -4,11 +4,11 @@
   <div class="app-window">
     <msg-box if="showConfirm"
              flex-one="true"
-             title="Uninstall App?"
+             title="卸载应用？"
              subtitle="{{targetApp ? targetApp.name : ''}}"
              icon-type="warning"
-             cancel-text="Cancel"
-             confirm-text="Uninstall"
+             cancel-text="取消"
+             confirm-text="卸载"
              confirm-type="danger"
              on:cancel="cancelUninstall"
              on:confirm="executeUninstall"></msg-box>
@@ -16,16 +16,17 @@
     <scroll class="page-root" else>
       <div class="mode-wrapper">
         <div class="empty-hint" if="apps.length === 0">
-          <p class="hint-text">No 3rd-party apps</p>
+          <text class="hint-text">暂无第三方应用</text>
         </div>
+
         <div class="item" for="app in apps">
           <div class="launch-zone">
             <image class="icon" src="{{app.icon}}" if="app.icon" />
             <div class="icon-placeholder" else></div>
-            <p class="name">{{app.name}}</p>
+            <text class="name">{{app.name}}</text>
           </div>
-          <div class="action-zone delete-btn" on:click="uninstallApp(app.id)">
-            <p class="action-text delete-text">DEL</p>
+          <div class="delete-btn" on:click="uninstallApp(app.id)">
+            <text class="delete-text">卸载</text>
           </div>
         </div>
       </div>
@@ -37,128 +38,194 @@
   import pkg from "@system.package"
   import { log, err } from "../../utils.js"
 
+  // 自身包名：不出现在卸载列表，避免启动器把自己删掉
+  const SELF_ID = "com.libiao.slunch"
+
   export default {
-    // Используем data для обеспечения строгой реактивности UI
     data: {
       apps: [],
       targetApp: null,
       showConfirm: false
     },
 
-    /**
-     * Первичная инициализация экрана управления пакетами.
-     */
     onInit() {
-      log("UNINSTALL_PAGE", "Page lifecycle: onInit executed");
-      this.loadApps();
+      log("UNINSTALL_PAGE", "页面生命周期：onInit")
+      this.loadApps()
     },
 
-    /**
-     * Обработка аппаратного возврата в режиме диалога подтверждения.
-     */
     onBackPress() {
       if (this.showConfirm) {
-        this.cancelUninstall();
-        return true; 
+        this.cancelUninstall()
+        return true
       }
-      return false; 
+      return false
     },
 
-    /**
-     * Погрузка установленных сторонних пакетов.
-     */
     loadApps() {
       try {
-        const appIds = pkg.list("app");
-        let result = [];
+        const appIds = pkg.list("app")
+        let result = []
 
         for (let id of appIds) {
-          if (id === "com.xfaith.woodenfish" || id === "emulator.launcher" || id.startsWith("emulator.")) continue;
-          
-          const manifest = pkg.getInfo(id);
+          if (id === SELF_ID || id === "emulator.launcher" || id.startsWith("emulator.")) continue
+
+          const manifest = pkg.getInfo(id)
           if (manifest) {
             result.push({
               id: id,
-              name: manifest.name || "Unknown",
+              name: manifest.name || "未知应用",
               icon: manifest.icon ? "pkg://" + id + manifest.icon : null
-            });
+            })
           }
         }
 
-        result.sort((a, b) => a.name.toUpperCase().localeCompare(b.name.toUpperCase()));
-        this.apps = result;
+        result.sort((a, b) => a.name.toUpperCase().localeCompare(b.name.toUpperCase()))
+        this.apps = result
       } catch (e) {
-        err("UNINSTALL_PAGE", "Failed to load apps: " + e);
+        err("UNINSTALL_PAGE", "加载应用列表失败：" + e)
       }
     },
 
-    /**
-     * Вызов диалога удаления по строковому ID
-     * @param {string} appId - Идентификатор пакета
-     */
     uninstallApp(appId) {
-      if (!appId || typeof appId !== 'string') {
-        err("UNINSTALL_PAGE", "Invalid ID passed to uninstallApp");
-        return;
+      if (!appId || typeof appId !== "string") {
+        err("UNINSTALL_PAGE", "非法的包名参数")
+        return
       }
-      
-      const app = this.apps.find(a => a.id === appId);
+
+      const app = this.apps.find(a => a.id === appId)
       if (app) {
-        log("UNINSTALL_PAGE", `Prompting uninstall for: ${appId}`);
-        this.targetApp = app;
-        this.showConfirm = true;
+        log("UNINSTALL_PAGE", "准备卸载: " + appId)
+        this.targetApp = app
+        this.showConfirm = true
       }
     },
 
     cancelUninstall() {
-      this.targetApp = null;
-      this.showConfirm = false;
+      this.targetApp = null
+      this.showConfirm = false
     },
 
-    /**
-     * Деинсталляция пакета из системы со сбросом ссылок и последующим обновлением UI-списка.
-     */
     async executeUninstall() {
-      if (!this.targetApp) return;
-      const id = this.targetApp.id;
-      
-      // Сбрасываем UI до начала асинхронной операции для мгновенного отклика
-      this.showConfirm = false;
-      this.targetApp = null;
+      if (!this.targetApp) return
+      const id = this.targetApp.id
 
-      log("UNINSTALL_PAGE", `Uninstalling package: ${id}`);
+      this.showConfirm = false
+      this.targetApp = null
+
+      log("UNINSTALL_PAGE", "正在卸载: " + id)
       try {
-        await pkg.remove({ package: id, id: id, app: id, pkg: id });
-        log("UNINSTALL_PAGE", `Uninstall API returned success for: ${id}`);
+        await pkg.remove({ package: id, id: id, app: id, pkg: id })
+        log("UNINSTALL_PAGE", "卸载接口返回成功: " + id)
       } catch (error) {
-        const msg = typeof error === 'object' ? JSON.stringify(error) : error;
-        err("UNINSTALL_PAGE", "Uninstall error: " + msg);
+        const msg = typeof error === "object" ? JSON.stringify(error) : error
+        err("UNINSTALL_PAGE", "卸载失败：" + msg)
       }
 
-      // Даем время демону пакетов ОС обновить FAT и внутренние реестры
       setTimeout(() => {
-        this.loadApps();
-      }, 1000);
+        this.loadApps()
+      }, 1000)
     }
   }
 </script>
 
 <style>
-  .app-window { display: flex; flex-direction: column; width: 100%; height: 100%; background-color: #000000; }
-  .page-root { display: flex; flex-direction: column; align-items: center; width: 100%; flex: 1; }
-  .mode-wrapper { display: flex; flex-direction: column; width: 100%;  }
-  .item { display: flex; flex-direction: row; align-items: center; justify-content: space-between; width: 100%; height: 146px;  border-bottom: 2px solid #1a1a1a; }
-  .launch-zone { display: flex; align-items: center; flex: 1; }
-  .action-zone { display: flex; align-items: center; justify-content: center; width: 154px; height: 102px; border-radius: 16px; }
-  .delete-btn { background-color: #4a0000; }
-  .action-text { font-size: 40px; font-weight: bold; color: #ffffff; }
-  .delete-text { color: #ff5555; }
-  .icon, .icon-placeholder { width: 102px; height: 102px; margin-right: 32px; }
-  .icon { object-fit: contain; }
-  .icon-placeholder { background-color: #262626; border-radius: 26px; }
-  .name { color: #FFFFFF; font-size: 54px; text-overflow: ellipsis; }
-  .empty-hint { display: flex; justify-content: center; align-items: center; height: 212px; width: 100%; }
-  .hint-text { color: #666668; font-size: 48px; }
-  @media screen and (shape: rect) { .mode-wrapper { padding: 14px 0; } .item { padding: 10px 32px; } }
-  @media screen and (shape: circle) { .mode-wrapper { padding: 100px 0; } .item { padding: 10px 60px; } }
+  .app-window {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    height: 100%;
+    background-color: #000000;
+  }
+
+  .page-root {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    flex: 1;
+  }
+
+  .mode-wrapper {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding-top: 84px;
+    padding-bottom: 84px;
+    padding-left: 40px;
+    padding-right: 40px;
+  }
+
+  .item {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    width: 100%;
+    background-color: #16213e;
+    border-radius: 18px;
+    padding-top: 8px;
+    padding-bottom: 8px;
+    padding-left: 10px;
+    padding-right: 10px;
+    margin-bottom: 7px;
+  }
+
+  .launch-zone {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    flex: 1;
+  }
+
+  .icon,
+  .icon-placeholder {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    flex-shrink: 0;
+  }
+
+  .icon {
+    object-fit: contain;
+  }
+
+  .icon-placeholder {
+    background-color: #262626;
+  }
+
+  .name {
+    flex: 1;
+    margin-left: 10px;
+    color: #ffffff;
+    font-size: 0.88rem;
+    text-overflow: ellipsis;
+  }
+
+  .delete-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 50px;
+    height: 32px;
+    border-radius: 10px;
+    background-color: #4a0000;
+    flex-shrink: 0;
+  }
+
+  .delete-text {
+    font-size: 0.7rem;
+    color: #ff6b6b;
+  }
+
+  .empty-hint {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    padding-top: 30px;
+    padding-bottom: 30px;
+  }
+
+  .hint-text {
+    color: #666668;
+    font-size: 0.85rem;
+  }
 </style>

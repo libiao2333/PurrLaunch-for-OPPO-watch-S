@@ -1,11 +1,15 @@
 <template>
-  <div class="confirm-screen {{flexOne ? 'flex-one' : 'fixed-height'}}">
-    <div class="icon-placeholder system-icon {{iconType === 'warning' ? 'warning-icon' : 'info-icon'}}"></div>
-    <p class="confirm-title">{{title}}</p>
-    <p class="confirm-name">{{subtitle}}</p>
+  <div class="confirm-screen" style="height: {{flexOne ? '100%' : '700px'}}">
+    <div class="confirm-icon" style="background-color: {{iconType === 'warning' ? '#aa0000' : '#1b4d2e'}}"></div>
+    <text class="confirm-title">{{title}}</text>
+    <text class="confirm-name">{{subtitle}}</text>
     <div class="confirm-buttons">
-      <div class="btn btn-cancel" on:click="handleCancel"><p class="btn-text">{{cancelText}}</p></div>
-      <div class="btn {{confirmType === 'install' ? 'btn-install' : 'btn-danger'}}" on:click="handleConfirm"><p class="btn-text">{{confirmText}}</p></div>
+      <div class="btn" style="background-color: #333333" on:click="handleCancel">
+        <text class="btn-text">{{cancelText}}</text>
+      </div>
+      <div class="btn" style="background-color: {{confirmType === 'install' ? '#004a11' : '#cc0000'}}" on:click="handleConfirm">
+        <text class="btn-text">{{confirmText}}</text>
+      </div>
     </div>
   </div>
 </template>
@@ -14,42 +18,78 @@
   export default {
     public: {
       flexOne: { type: Boolean, default: false },
-      title: { type: String, default: '' },
-      subtitle: { type: String, default: '' },
-      iconType: { type: String, default: 'info' },
-      cancelText: { type: String, default: 'Cancel' },
-      confirmText: { type: String, default: 'Confirm' },
-      confirmType: { type: String, default: 'danger' }
+      title: { type: String, default: "" },
+      subtitle: { type: String, default: "" },
+      iconType: { type: String, default: "info" },
+      cancelText: { type: String, default: "取消" },
+      confirmText: { type: String, default: "确定" },
+      confirmType: { type: String, default: "danger" }
     },
     handleCancel() {
-      this.$emit('cancel');
+      this.$emit("cancel")
     },
     handleConfirm() {
-      this.$emit('confirm');
+      this.$emit("confirm")
     }
   }
 </script>
 
 <style>
-  .confirm-screen { display: flex; flex-direction: column; justify-content: center; align-items: center; width: 100%; background-color: #111111;  }
-  .flex-one { flex: 1; }
-  .fixed-height { height: 700px; }
+  /* 圆屏确认框：左右留出安全边距，上下用 padding 避开顶部/底部弧线 */
+  .confirm-screen {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    width: 100%;
+    background-color: #111111;
+    padding-top: 70px;
+    padding-bottom: 70px;
+    padding-left: 42px;
+    padding-right: 42px;
+  }
 
-  .warning-icon { background-color: #aa0000; margin-bottom: 40px; }
-  .info-icon { background-color: #1b4d2e; margin-bottom: 40px; }
-  .icon-placeholder { width: 102px; height: 102px; border-radius: 26px; }
-  .system-icon { background-color: #16425b; }
+  .confirm-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 12px;
+    margin-bottom: 14px;
+  }
 
-  .confirm-title { color: #ffffff; font-size: 58px; font-weight: bold; margin-bottom: 22px; text-align: center; }
-  .confirm-name { color: #ffaa00; font-size: 48px; margin-bottom: 66px; text-align: center; text-overflow: ellipsis; }
+  .confirm-title {
+    color: #ffffff;
+    font-size: 0.95rem;
+    margin-bottom: 8px;
+    text-align: center;
+  }
 
-  .confirm-buttons { display: flex; width: 100%; flex-direction: row;}
-  .btn { display: flex; justify-content: center; align-items: center; height: 128px; flex: 1; border-radius: 64px; margin: 0 16px; }
-  .btn-cancel { background-color: #333333; }
-  .btn-danger { background-color: #cc0000; }
-  .btn-install { background-color: #004a11; }
-  .btn-text { color: #ffffff; font-size: 48px; font-weight: bold; }
-  @media screen and (shape: rect) { .confirm-screen { padding: 40px; } }
-  @media screen and (shape: circle) { .confirm-screen { padding: 60px; } }
+  .confirm-name {
+    color: #ffaa00;
+    font-size: 0.8rem;
+    margin-bottom: 22px;
+    text-align: center;
+    text-overflow: ellipsis;
+  }
 
+  .confirm-buttons {
+    display: flex;
+    width: 100%;
+    flex-direction: row;
+  }
+
+  .btn {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    height: 44px;
+    flex: 1;
+    border-radius: 22px;
+    margin-left: 6px;
+    margin-right: 6px;
+  }
+
+  .btn-text {
+    color: #ffffff;
+    font-size: 0.8rem;
+  }
 </style>

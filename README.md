@@ -1,96 +1,114 @@
-# 🐾 PurrLaunch
+# Slunch
 
-**PurrLaunch** is a launcher and full-featured package manager for smartwatches based on Glyphix OS (e.g., DT NO.1 and compatibles on the Actions Semiconductor ATS3085S / Zephyr RTOS hardware platform).
+**Slunch**（S + Launch）是一个运行在 **OPPO Watch S（OWW262，Glyphix OS，466×466 圆屏）** 上的第三方启动器与包管理器。
 
-Due to the closed ecosystem of smartwatches, launching and installing third-party applications "out of the box" is severely restricted. PurrLaunch solves this problem: it allows you to install any `.pkg` applications directly from the watch's USB flash memory, launch them, and safely uninstall them.
-
-To bypass system restrictions, the launcher disguises itself as the system application **Wooden Fish**.
+它源自 [purrrock/PurrLaunch](https://github.com/purrrock/PurrLaunch)（MIT），针对 OPPO Watch S 的圆屏与中文环境做了完整适配，并改用独立包名，避免与原版 PurrLaunch 或其他设备上的同包名应用冲突。
 
 ---
 
-## ⚙️ Installing PurrLaunch on the Watch
+## 这个项目做了什么
 
-Since the watch initially lacks a built-in file manager, the first installation of the launcher itself is performed through standard channels:
+| 改动 | 说明 |
+|---|---|
+| 圆屏适配 | 以 `designWidth: 410` 重新排布所有页面，左右 44px、上下 84px 安全边距，列表卡片、确认弹窗、系统信息卡都不会被圆形屏幕弧线裁切 |
+| 全中文界面 | 首页、菜单、系统信息、文件管理、卸载、文本查看、确认弹窗全部汉化 |
+| 独立包名 | `com.libiao.slunch`，不再伪装成 `com.xfaith.woodenfish`，可以和原版共存、不会互相覆盖 |
+| 应用更名 | 桌面与应用内名称统一为 **Slunch**，并配套一枚 192×192 图标 |
+| 深链支持 | 支持 `app://com.libiao.slunch/pages/xxx` 直接打开指定页面 |
 
-1. Download the [latest release zip archive](https://github.com/purrrock/PurrLaunch/releases/latest). Inside the archive, you will find the launcher package `com.xfaith.woodenfish.pkg` and the service utility `ser_set_real_u_py2.exe`.
-2. Install the launcher on the watch. Depending on your capabilities, this can be done:
-   * Via the standard companion app on a smartphone.
-   * Or manually (via developer tools): use the `ser_set_real_u_py2.exe` utility to place the `.pkg` file on the watch into the `\gui\apps` folder of the system partition and manually edit the `\gui\pkgs.db` file by adding the following block:
+---
 
-```json
-{
-  "apps": {
-    "com.xfaith.woodenfish": {
-      "uri": "pkg://com.xfaith.woodenfish"
-    }
-  },
-  "dials": {}
-}
+## 功能
+
+- **应用列表与启动**：列出所有已安装的第三方应用（按名称排序），点击即启动。
+- **安装 `.pkg`**：文件管理 → 存储 → 选中安装包 → 安装；安装完成后可选择删除原包以节省空间。
+- **卸载应用**：菜单 → 卸载应用 → 选择应用 → 确认卸载（Slunch 自身不会出现在列表中，避免误删）。
+- **文件管理**：浏览 `存储 / 应用 / 缓存` 三个虚拟目录，支持删除文件、文本预览。
+- **文本查看**：自动识别 `.txt / .log / .md / .json / .xml / .ux / .js` 等文本文件，直接在手表上阅读。
+- **系统信息**：设备型号、运行环境、屏幕形状与分辨率、已装应用数、存储空间、内存配置。
+
+---
+
+## 为什么需要它
+
+OPPO Watch S 的桌面菜单是硬编码的，侧载的第三方应用不会自动出现在桌面上。Slunch 把已安装的第三方应用集中到一个列表里，从手腕上就能启动、安装、卸载，不必每次掏出手机。
+
+---
+
+## 构建
+
+```bash
+gx build -d oppo-rtos-watch -f
 ```
 
-   After that, you need to add our spoofed Wooden Fish to the watch menu using the [dtg1-menu-editor](https://github.com/purrrock/dtg1-menu-editor) utility.
+产物：
 
-After installation, the "Wooden Fish" icon in your watch menu will become the entry point to PurrLaunch.
+```
+.glyphix-work/dist/oppo-rtos-watch/com.libiao.slunch/bundle.pkg
+```
 
----
-
-## 📦 How to Install New Applications (.pkg)
-
-With PurrLaunch, installing new applications, games, or utilities becomes simple:
-
-1. On the watch, go to Settings and change the **USB Mode** from `Mass Storage` to `Charging mode`.
-2. **Connect the watch to the PC:** Use the provided magnetic cable. 
-3. Run `ser_set_real_u_py2.exe` (located in the downloaded release zip archive). This utility will mount the hidden system partition of the watch as a new logical drive on your PC (the computer will recognize the watch as two USB drives).
-4. **Copy the files:** Transfer the downloaded applications (`.pkg` files) into the `/data/mass` folder of the watch's system drive (usually the second of the mounted drives).
-5. **Disconnect and reboot the watch:** Safely eject the device and perform a reboot via the watch menu.
-6. **Open the launcher:** In the main menu of the watch, find the **Wooden Fish** application and launch it.
-7. **Start the installation:**
-   * Tap the **Menu** button, then select **File Manager**.
-   * Ensure the **Mass** tab is active. You will see a list of all files, including the copied `.pkg` files.
-   * Tap on the desired application file (`.pkg`) to begin the two-stage extraction process.
-8. **Auto-cleanup:** After successful extraction, the launcher will offer to delete the original `.pkg` file from the USB drive (**Keep** / **Delete** buttons). Agree to avoid cluttering the watch's memory. 
-
-After installation, return to the main screen by swiping right — the icon of the new application will appear there.
+仓库内已附带一份预构建产物：[`releases/com.libiao.slunch.pkg`](releases/com.libiao.slunch.pkg)。
 
 ---
 
-## 🚀 Usage and Launching
+## 安装到手表
 
-When you open PurrLaunch, you will see a list of all installed third-party applications (the list is automatically sorted alphabetically). 
-Simply **tap on the name or icon** of any application to launch it instantly.
+1. 用「瑰元助手」等调试通道把 `bundle.pkg` 推到手机并安装（OWS 走调试通道，商店通道不接受自研包）。
+2. 通过「瑰元助手 → 启动应用」填入包名 `com.libiao.slunch` 即可打开。
+3. 首次启动后即可在 Slunch 内管理其他应用。
 
-*To return to previous launcher screens or exit to the watch face, use the system swipe from left to right or the hardware button on the watch.*
-
----
-
-## 🧰 System Tools (Menu)
-
-On the main screen, tap the **Menu** button to open additional system utilities:
-
-* **📊 System Info:** Displays detailed device data (model, runtime environment — watch/emulator, display shape and resolution), as well as memory monitoring (free space on the flash drive and allocated RAM profile).
-* **📁 File Manager:** A built-in manager for navigating the hidden virtual drives of the watch (`mass` — public flash storage, `files` — isolated sandbox, `cache` — temporary files).
-  * **Package Installation:** Tapping any `.pkg` file automatically starts the installer.
-  * **File Deletion:** Allows safe deletion of any leftover junk files (**DEL** button) without connecting to a PC.
-  * **Text Viewer:** Automatically recognizes text formats (`.txt`, `.log`, `.md`, `.json`, `.xml`, `.ux`, `.js`, etc.) and allows you to read their contents fullscreen directly from your wrist.
-* **🗑️ Manage / Delete Apps:** Enters the management mode for installed packages to uninstall them.
+> 注意：OWS 真机安装要求 manifest 带 `icon` 字段，缺失会报 `5005 invalid package`；本项目已内置。
 
 ---
 
-## 🗑️ How to Uninstall Applications
+## 桌面入口说明（重要）
 
-If you no longer need an installed third-party application:
+因为 Slunch 使用独立包名，它**不会**自动占据桌面上的「木鱼」槽位（OWS 桌面菜单硬编码，第三方应用要上桌面必须占位一个已有槽位）。可选方案：
 
-1. Open PurrLaunch and navigate to **Menu**.
-2. Select **Manage / Delete Apps**.
-3. Find the unwanted application in the list and press the red **DEL** button.
-4. A confirmation dialog will appear. Tap **Uninstall**.
-
-The system will completely erase the application and clear all its temporary files and cache. 
+- **从已安装的 PurrLaunch 进入**：如果表上已有占位木鱼的原版 PurrLaunch，它会列出所有已安装应用，从中即可启动 Slunch。
+- **让 Slunch 自己占位**：把 `src/manifest.json` 的 `package` 改回 `com.xfaith.woodenfish` 重新构建安装，即可替换桌面木鱼图标；注意这样会与原版 PurrLaunch 互相覆盖，二者只能留一个。
+- **调试通道启动**：日常也可以直接用瑰元助手按包名启动。
 
 ---
 
-## ⚠️ Compatibility and Warnings
+## 目录
 
-* The project was tested on **DT NO.1 G1** smartwatches (ATS3085S chip, Glyphix OS).
-* Built-in protection prevents you from accidentally deleting PurrLaunch itself via its own interface or displaying critical system services. If you need to uninstall the launcher, do so via the companion app on a smartphone or manually via USB.
-* Only use third-party `.pkg` packages from trusted sources.
+```
+src/
+  manifest.json          应用清单（包名、版本、路由、图标）
+  app.js                 应用生命周期、深链路由
+  utils.js               设备信息、文件删除/读取等工具函数
+  components/msg-box.ux  圆屏确认弹窗
+  pages/
+    main/                应用列表与启动
+    menu/                功能菜单
+    sysinfo/             系统信息
+    filemanager/         文件管理与 .pkg 安装
+    uninstall/           应用卸载
+    textviewer/          文本查看
+  assets/icon.png        应用图标
+docs/                    Glyphix 平台文档（框架 / 组件 / API / 工具链）
+pkgs/                    平台软件源清单
+releases/                预构建安装包
+UNDER-THE-HOOD.md        上游对 Glyphix 平台机制的逆向分析
+```
+
+---
+
+## 兼容性
+
+- 目标设备：OPPO Watch S（OWW262，Glyphix OS，466×466 圆屏）。
+- 源码基于 Glyphix 平台通用 API，其他圆形 Glyphix 手表可复用，按屏幕尺寸调整安全边距即可。
+
+---
+
+## 许可与致谢
+
+- 本项目基于 [purrrock/PurrLaunch](https://github.com/purrrock/PurrLaunch)（MIT），保留原 `LICENSE`。
+- 圆屏与中文适配、包名调整、图标与文档由本项目维护者完成。
+
+---
+
+## 免责声明
+
+仅供自有设备研究与互操作使用。侧载与卸载应用存在风险，请仅在可信来源获取 `.pkg` 文件，并自行承担使用后果。

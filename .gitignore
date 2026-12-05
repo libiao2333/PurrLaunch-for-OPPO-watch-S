@@ -33,4 +33,6 @@ tempCodeRunnerFile.py
 # Glyphix
 .glyphix-work
 *.pkg
+# 保留发布目录里的预构建安装包
+!releases/*.pkg
 node_modules/

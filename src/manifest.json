@@ -1,8 +1,12 @@
 {
-  "package": "com.xfaith.woodenfish",
-  "name": "PurrLaunch",
-  "versionName": "1.2.1",
+  "package": "com.libiao.slunch",
+  "name": "Slunch",
+  "icon": "/assets/icon.png",
+  "versionName": "1.0.0",
   "versionCode": 1,
+  "config": {
+    "designWidth": 410
+  },
   "permissions": [
     { "name": "watch.permission.FOREGROUND_SERVICE" },
     { "name": "watch.permission.ACCESS_SENSORS" },
@@ -13,7 +17,7 @@
     { "name": "watch.permission.SCHEDULE" },
     { "name": "watch.permission.NOTIFICATION" },
     { "name": "watch.permission.LOCATION" }
-    ],
+  ],
   "features": [],
   "router": {
     "entry": "pages/main",
